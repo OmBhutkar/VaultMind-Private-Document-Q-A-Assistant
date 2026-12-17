@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#g)" d="M0 0H1200V200C1050 250 900 170 750 205C600 240 450 175 300 205C180 228 80 215 0 195Z"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#FFFFFF">
+    <text x="600" y="105" font-size="76" font-weight="700">🔐 VaultMind</text>
+    <text x="600" y="155" font-size="26" opacity="0.95">Private Document Q&amp;A Assistant</text>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,100:06B6D4&height=200&section=header&text=VaultMind&fontSize=70&fontColor=ffffff&fontAlignY=38&desc=Private%20Document%20Q%26A%20Assistant&descAlignY=60&descSize=20" alt="VaultMind" width="100%"/>
+<img src="docs/assets/banner.svg" alt="VaultMind - Private Document Q&A Assistant" width="100%"/>
 
 <p>
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1000&color=4F46E5&center=true&vCenter=true&width=700&lines=Upload+any+document+%F0%9F%93%84;Ask+in+English%2C+Hindi%2C+Marathi+or+by+voice+%F0%9F%8E%99%EF%B8%8F;Get+answers+with+sources+%E2%9C%85;100%25+offline+%E2%80%94+your+data+never+leaves+your+PC+%F0%9F%94%90" alt="Typing SVG" />
@@ -376,6 +376,6 @@ The full list is in [`.env.example`](.env.example).
 
 ⭐ **If you like this project, give it a star!** ⭐
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,100:4F46E5&height=100&section=footer" width="100%"/>
+<img src="docs/assets/footer.svg" alt="" width="100%"/>
 
 </div>
