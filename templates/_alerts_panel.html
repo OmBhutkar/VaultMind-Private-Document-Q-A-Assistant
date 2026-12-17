@@ -1,0 +1,195 @@
+{% import "_icons.html" as ic %}
+{# The body of the Alerts page (alerts/alert_routes): rendered into alerts.html, and again
+   on its own after every action so the browser can swap it in (static/js/alerts.js).
+   Needs open_alerts, snoozed, completed and locked_docs; `reveal` only on the first paint.
+
+   A locked document is listed by name and counts only, with a password box — nothing of
+   what is inside (alert_service.get_locked_documents). #}
+<div class="al-panel" id="alertsPanel">
+
+  {% if locked_docs %}
+  <section class="card al-locked" aria-labelledby="alLockedTitle"{% if reveal %} data-reveal{% endif %}>
+    <div class="dash-card-head">
+      <div>
+        <h2 class="dash-card-title" id="alLockedTitle">{{ ic.icon('lock') }} Private documents</h2>
+        <p class="dash-card-sub">These documents are password-protected, so their alerts stay hidden. Enter the 4-digit document password to see them.</p>
+      </div>
+    </div>
+    <ul class="al-locked-list">
+      {% for d in locked_docs %}
+      <li class="al-locked-item" data-id="{{ d.document_id }}" data-name="{{ d.filename }}"
+          data-open="{{ d.open }}" data-completed="{{ d.completed }}">
+        <div class="al-unlock">
+          <span class="al-locked-icon">{{ ic.icon('lock') }}</span>
+          <span class="al-locked-main">
+            <span class="al-locked-name">{{ d.filename }}</span>
+            <span class="al-locked-meta">
+              {%- if d.open %}{{ d.open }} alert{{ '' if d.open == 1 else 's' }}{% endif -%}
+              {%- if d.open and d.completed %} &middot; {% endif -%}
+              {%- if d.completed %}{{ d.completed }} completed{% endif -%}
+            </span>
+          </span>
+          <span class="al-unlock-fields">
+            <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="pin-input al-pin"
+                   placeholder="4-digit PIN" autocomplete="off" aria-label="Document password for {{ d.filename }}">
+            <button type="button" class="btn primary sm al-unlock-btn">{{ ic.icon('unlock') }} Unlock</button>
+          </span>
+        </div>
+        <div class="errorbox al-unlock-error" role="alert" hidden></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="dl-chips al-tabs" role="tablist" aria-label="Alerts"{% if reveal %} data-reveal{% endif %}>
+    <button type="button" class="dl-chip is-active" role="tab" id="alTabOpenBtn" data-tab="open"
+            aria-selected="true" aria-controls="alTabOpen">
+      {{ ic.icon('bell') }}<span class="dl-chip-label">Alerts</span><span class="dl-chip-n">{{ open_alerts|length }}</span>
+    </button>
+    <button type="button" class="dl-chip" role="tab" id="alTabSnoozedBtn" data-tab="snoozed"
+            aria-selected="false" aria-controls="alTabSnoozed" tabindex="-1">
+      {{ ic.icon('calendar') }}<span class="dl-chip-label">Snoozed</span><span class="dl-chip-n">{{ snoozed|length }}</span>
+    </button>
+    <button type="button" class="dl-chip" role="tab" id="alTabDoneBtn" data-tab="done"
+            aria-selected="false" aria-controls="alTabDone" tabindex="-1">
+      {{ ic.icon('check') }}<span class="dl-chip-label">Completed events</span><span class="dl-chip-n">{{ completed|length }}</span>
+    </button>
+  </div>
+
+  <section class="card al-card" id="alTabOpen" role="tabpanel" aria-labelledby="alTabOpenBtn"{% if reveal %} data-reveal{% endif %}>
+    {% if open_alerts %}
+    <ul class="alert-list al-list">
+      {% for a in open_alerts %}
+      <li class="alert-item al-item" data-severity="{{ a.severity }}" data-id="{{ a.id }}">
+        <div class="al-row">
+          <a class="alert-link" href="{{ url_for('document_view', document_id=a.document_id) }}"
+             aria-label="{{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %}: {{ a.message }}, {{ a.action_label }} {{ a.date_display }}. Open the document.">
+            <span class="alert-mark" aria-hidden="true">{{ ic.icon('alert' if a.severity in ('critical', 'warning') else 'calendar') }}</span>
+            <span class="alert-body">
+              <span class="alert-title">{{ a.title }}{% if a.subject %}<span class="alert-subject"> &middot; {{ a.subject }}</span>{% endif %}</span>
+              <span class="alert-message">{{ a.message }}{% if a.custom %} <span class="al-custom-tag">{{ ic.icon('bell') }} Your reminder</span>{% endif %}</span>
+              <span class="alert-date">{{ a.action_label }}: {{ a.date_display }}{% if a.detail %} &middot; {{ a.detail }}{% endif %}</span>
+            </span>
+            <span class="alert-severity">{{ a.severity|capitalize }}</span>
+          </a>
+          <span class="al-actions">
+            <a class="btn sm ghost al-cal-btn" href="{{ add_to_calendar_url(a) }}" target="_blank" rel="noopener noreferrer"
+               aria-label="Add {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} ({{ a.action_label }} {{ a.date_display }}) to Google Calendar (opens in a new tab)"
+               title="Opens Google Calendar with this date filled in">
+              {{ ic.icon('calendar') }}<span>Add to Calendar</span>
+            </a>
+            <span class="al-snooze" role="group" aria-label="Snooze {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %}">
+              <button type="button" class="btn sm ghost al-snooze-btn" data-id="{{ a.id }}"
+                      aria-label="Snooze {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} for the number of days in the box">
+                {{ ic.icon('bell') }}<span>Snooze</span>
+              </button>
+              <input type="number" class="al-snooze-days" value="7" min="1" max="365" step="1" inputmode="numeric"
+                     aria-label="Snooze for how many days" title="Snooze for how many days (1 to 365)">
+              <span class="al-snooze-unit">days</span>
+            </span>
+            <button type="button" class="btn sm al-done-btn" data-id="{{ a.id }}"
+                    aria-label="Mark {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} as read">
+              {{ ic.icon('check') }}<span>Mark as read</span>
+            </button>
+            {% if a.custom %}
+            <button type="button" class="pg-ibtn al-delete-reminder-btn" data-id="{{ a.id }}" data-name="{{ a.subject }}"
+                    aria-label="Delete your reminder {{ a.subject }}" title="Delete this reminder">{{ ic.icon('trash') }}</button>
+            {% endif %}
+          </span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="alert-empty">
+      <span class="alert-empty-mark" aria-hidden="true">{{ ic.icon('check') }}</span>
+      <span><strong>You're all caught up</strong><br>No upcoming actions in your documents{% if locked_docs %} (besides the private documents above){% endif %}.</span>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card al-card" id="alTabSnoozed" role="tabpanel" aria-labelledby="alTabSnoozedBtn" hidden>
+    {% if snoozed %}
+    <ul class="alert-list al-list">
+      {% for a in snoozed %}
+      <li class="alert-item al-snoozed-item" data-severity="{{ a.severity }}" data-id="{{ a.id }}">
+        <div class="al-row">
+          <a class="alert-link" href="{{ url_for('document_view', document_id=a.document_id) }}"
+             aria-label="{{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %}, {{ a.action_label }} {{ a.date_display }}, snoozed until {{ a.snooze_until_display }}. Open the document.">
+            <span class="alert-mark" aria-hidden="true">{{ ic.icon('calendar') }}</span>
+            <span class="alert-body">
+              <span class="alert-title">{{ a.title }}{% if a.subject %}<span class="alert-subject"> &middot; {{ a.subject }}</span>{% endif %}</span>
+              <span class="alert-date">{{ a.action_label }}: {{ a.date_display }}{% if a.detail %} &middot; {{ a.detail }}{% endif %}</span>
+              <span class="al-done-when">Snoozed until {{ a.snooze_until_display }}{% if a.custom %} &middot; your reminder{% endif %}</span>
+            </span>
+          </a>
+          <span class="al-actions">
+            <a class="btn sm ghost al-cal-btn" href="{{ add_to_calendar_url(a) }}" target="_blank" rel="noopener noreferrer"
+               aria-label="Add {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} to Google Calendar (opens in a new tab)"
+               title="Opens Google Calendar with this date filled in">
+              {{ ic.icon('calendar') }}<span>Add to Calendar</span>
+            </a>
+            <button type="button" class="btn sm al-unsnooze-btn" data-id="{{ a.id }}"
+                    aria-label="Show {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} in the alerts again now">
+              {{ ic.icon('bell') }}<span>Show now</span>
+            </button>
+            {% if a.custom %}
+            <button type="button" class="pg-ibtn al-delete-reminder-btn" data-id="{{ a.id }}" data-name="{{ a.subject }}"
+                    aria-label="Delete your reminder {{ a.subject }}" title="Delete this reminder">{{ ic.icon('trash') }}</button>
+            {% endif %}
+          </span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="alert-empty">
+      <span class="alert-empty-mark" aria-hidden="true">{{ ic.icon('calendar') }}</span>
+      <span><strong>Nothing snoozed</strong><br>Snooze an alert for as many days as you like and it waits here until then.</span>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card al-card" id="alTabDone" role="tabpanel" aria-labelledby="alTabDoneBtn" hidden>
+    {% if completed %}
+    <ul class="alert-list al-list">
+      {% for a in completed %}
+      <li class="al-done-item" data-id="{{ a.id }}">
+        <div class="al-row">
+          <a class="alert-link" href="{{ url_for('document_view', document_id=a.document_id) }}"
+             aria-label="{{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %}, {{ a.action_label }} {{ a.date_display }}, marked as read. Open the document.">
+            <span class="al-done-mark" aria-hidden="true">{{ ic.icon('check') }}</span>
+            <span class="alert-body">
+              <span class="alert-title">{{ a.title }}{% if a.subject %}<span class="alert-subject"> &middot; {{ a.subject }}</span>{% endif %}</span>
+              <span class="alert-date">{{ a.action_label }}: {{ a.date_display }}{% if a.detail %} &middot; {{ a.detail }}{% endif %}</span>
+              {% if a.completed_display %}<span class="al-done-when">Marked as read on {{ a.completed_display }}</span>{% endif %}
+            </span>
+          </a>
+          {% if a.can_reopen or a.custom %}
+          <span class="al-actions">
+            {% if a.can_reopen %}
+            <button type="button" class="btn sm ghost al-reopen-btn" data-id="{{ a.id }}"
+                    aria-label="Move {{ a.title }}{% if a.subject %}, {{ a.subject }}{% endif %} back to alerts">
+              {{ ic.icon('back') }}<span>Move back</span>
+            </button>
+            {% endif %}
+            {% if a.custom %}
+            <button type="button" class="pg-ibtn al-delete-reminder-btn" data-id="{{ a.id }}" data-name="{{ a.subject }}"
+                    aria-label="Delete your reminder {{ a.subject }}" title="Delete this reminder">{{ ic.icon('trash') }}</button>
+            {% endif %}
+          </span>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="alert-empty">
+      <span class="alert-empty-mark" aria-hidden="true">{{ ic.icon('calendar') }}</span>
+      <span><strong>Nothing completed yet</strong><br>When you mark an alert as read, it moves here.</span>
+    </div>
+    {% endif %}
+  </section>
+
+</div>

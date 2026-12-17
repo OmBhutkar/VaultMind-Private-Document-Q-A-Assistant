@@ -1,0 +1,16 @@
+{% import "_icons.html" as ic %}
+{# The password gate for a locked document, shared by the owner view, the shared
+   view and the document chat page (which loads its own stylesheet, so the class
+   names stay the classic ones). Needs `doc` and `lock_message`; static/js/unlock.js
+   drives it. #}
+<section class="card lock-card" data-reveal>
+  <div class="lock-icon">{{ ic.icon('lock') }}</div>
+  <h2>This document is password-protected</h2>
+  <p>{{ lock_message }}</p>
+  <div class="share-row">
+    <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="unlockInput"
+           class="pin-input" placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password" autofocus>
+    <button id="unlockBtn" class="btn primary" data-id="{{ doc.document_id }}">{{ ic.icon('unlock') }} Unlock</button>
+  </div>
+  <div id="unlockError" class="errorbox" role="alert" hidden></div>
+</section>

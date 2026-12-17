@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/source_preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_input.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/add_info.css', v=info_version) }}">
+  <title>Chat — Document AI</title>
+</head>
+<body class="chat-page">
+  {% import "_icons.html" as ic %}
+  {% include "_nav.html" %}
+
+  <main class="chat-shell">
+    <a class="skip-link" id="skipLink" href="#questionInput">Skip to the message box</a>
+    {# The scope sidebar is filled by chat.js from #chatBoot. Below 960px it becomes a slide-over drawer. #}
+    <aside class="scope-panel" id="scopePanel" aria-label="Chat scope">
+      <div class="scope-head">
+        <div class="scope-head-text">
+          <h2>Chat scope</h2>
+          <p>Narrow what I search, or just say “switch to …”.</p>
+        </div>
+        <button type="button" class="scope-close" id="scopeClose" aria-label="Close scope list">{{ ic.icon('x') }}</button>
+      </div>
+      <div class="scope-search">
+        {{ ic.icon('search') }}
+        <input type="search" id="scopeSearch" placeholder="Find a document or category"
+               aria-label="Find a document or category" autocomplete="off" spellcheck="false">
+        <button type="button" class="scope-search-clear" id="scopeSearchClear" aria-label="Clear search" hidden>{{ ic.icon('x') }}</button>
+      </div>
+      <div class="scope-list" id="scopeList"></div>
+    </aside>
+    <div class="scope-backdrop" id="scopeBackdrop"></div>
+
+    <section class="card chat-card" id="chatCard" data-mode="workspace"
+             data-endpoint="{{ url_for('api_chat') }}"
+             data-scope-url="{{ url_for('api_chat_scope') }}"
+             data-scopes-url="{{ url_for('api_chat_scopes') }}"
+             data-unlock-url="{{ url_for('unlock_shared_document', document_id='DOC_ID') }}"
+             data-documents-url="{{ url_for('documents') }}"
+             data-history-url="{{ url_for('chat_history.history') }}"
+             data-clear-url="{{ url_for('chat_history.clear') }}">
+      <header class="chat-head">
+        <button type="button" class="btn sm scope-toggle" id="scopeToggle" aria-controls="scopePanel" aria-expanded="false">
+          {{ ic.icon('panel') }}<span>Scope</span>
+        </button>
+        <div class="chat-head-icon">{{ ic.icon('spark') }}</div>
+        <div class="chat-head-title">
+          <h1>Chat with My Documents</h1>
+          <p>Runs locally on this device</p>
+        </div>
+        <div class="scope-chip" id="scopeChip" role="group" aria-label="Current scope"></div>
+        <div class="chat-head-clear chat-head-actions">
+          <button type="button" class="btn sm ghost" id="addInfoBtn" data-document="" data-accept="{{ info_accept }}" data-max-mb="{{ info_max_mb }}"
+                  title="Teach me something: type it, say it, or add a file">
+            {{ ic.icon('plus') }}<span>Add info</span>
+          </button>
+          <a class="btn sm ghost" id="exportPdfBtn" href="{{ url_for('pdf_export.export_pdf') }}" download
+             aria-label="Download chat as PDF" title="Download this chat as a PDF">
+            {{ ic.icon('download') }}<span>Download PDF</span>
+          </a>
+          <button type="button" class="btn sm ghost" id="clearBtn" aria-label="Clear chat" disabled>
+            {{ ic.icon('trash') }}<span>Clear chat</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="chat-stream">
+        <div id="chatlog" class="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation">
+          <div class="chat-empty" id="chatEmpty"></div>
+        </div>
+        <button type="button" class="to-latest" id="toLatest" aria-label="Scroll to the latest message">
+          {{ ic.icon('arrow-down') }}<span>Latest</span>
+        </button>
+      </div>
+
+      <div id="errorBox" class="errorbox" role="alert" hidden></div>
+      <div class="composer">
+        <div class="composer-box{{ ' has-mic' if voice_enabled else '' }}">
+          {% if voice_enabled %}
+          <button type="button" class="mic-btn" id="micBtn" data-max-seconds="{{ voice_max_seconds|default(60) }}"
+                  data-local="{{ '1' if voice_local else '0' }}"
+                  aria-pressed="false" aria-label="Speak your question" title="Speak your question — turned into text on this computer">
+            {{ ic.icon('mic', 'icon mic-glyph') }}<svg class="icon mic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>
+          </button>
+          {% endif %}
+          <textarea id="questionInput" rows="1" placeholder="Ask about any of your documents…"
+                    aria-label="Your question" aria-describedby="composerHint"
+                    autocomplete="off" enterkeyhint="send" dir="auto"></textarea>
+          <button type="button" id="sendBtn" class="send-btn" aria-label="Send">
+            {{ ic.icon('send') }}<span class="send-label">Send</span>
+          </button>
+        </div>
+        <p class="composer-hint" id="composerHint">Enter to send · Shift+Enter for a new line · ↑ for your last question{% if voice_enabled %} · 🎤 to speak{% endif %}</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="application/json" id="chatBoot">{{ {"catalog": scope_catalog, "scope": initial_scope} | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/source_preview.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  {% if voice_enabled %}<script src="{{ url_for('static', filename='js/voice_input.js') }}"></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/add_info.js', v=info_version) }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

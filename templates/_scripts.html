@@ -1,0 +1,4 @@
+{# Loaded (deferred) at the end of every page: window.UI (toast, confirm) plus the
+   app-bar wiring and the page-enter animation. Safe on pages without a nav. #}
+<script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/user_menu.js') }}" defer></script>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <title>{{ doc.filename }} — Document AI</title>
+</head>
+<body>
+  {% import "_icons.html" as ic %}
+  {% import "_category_icons.html" as cc %}
+  {% include "_nav.html" %}
+
+  <main class="wrap dv">
+    <a class="back-link" href="{{ url_for('dashboard') }}">{{ ic.icon('back') }} Back to Dashboard</a>
+
+    <section class="card dv-head" data-reveal>
+      <div class="dv-icon {{ 'is-locked' if locked else '' }}">{{ ic.icon('lock' if locked else 'doc') }}</div>
+      <div class="dv-title">
+        <h1>{{ doc.filename }}</h1>
+        <div class="dv-chips">
+          <span class="badge dv-cat" data-tone="{{ cc.cat_tone(doc.category) }}">{{ cc.cat_icon(doc.category) }} {{ doc.category }}</span>
+          {% for language in doc.languages or [] %}<span class="badge">{{ language }}</span>{% endfor %}
+        </div>
+        <p class="dv-meta">Shared by {{ owner_username }} &middot; {{ doc.uploaded_at[:10] }} &middot; {{ doc.page_count }} page{{ '' if doc.page_count == 1 else 's' }}</p>
+      </div>
+      {% if not locked %}
+      <div class="dv-actions">
+        {% include "_export_text_menu.html" %}
+        <a class="btn primary dv-chat" href="{{ url_for('shared_document_chat_page', document_id=doc.document_id) }}">
+          {{ ic.icon('chat') }} Chat about this document
+        </a>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if locked %}
+      {% set lock_message = "Ask the owner for the 4-digit document password to open it." %}
+      {% include "_lock_form.html" %}
+    {% else %}
+      {% for page in pages %}
+      {% set lines = (page.text or '').count('\n') + 1 %}
+      <section class="card dv-page" data-reveal>
+        <div class="dv-page-head">
+          <h2>Page {{ page.page_number }}</h2>
+          {% if page.confidence is not none %}
+          {% set pct = (page.confidence * 100) | round(0) | int %}
+          <span class="dv-conf {{ 'is-good' if pct >= 80 else 'is-warn' }}" title="How sure the text reader was about this page">{{ pct }}% confidence</span>
+          {% endif %}
+        </div>
+        <textarea class="result dv-text" readonly spellcheck="false" dir="auto"
+                  rows="{{ [[lines + 1, 6]|max, 22]|min }}" aria-label="Text of page {{ page.page_number }}">{{ page.text }}</textarea>
+      </section>
+      {% else %}
+      <section class="card dv-none" data-reveal>
+        <span class="dv-none-icon">{{ ic.icon('doc') }}</span>
+        <p>No text was extracted from this document.</p>
+      </section>
+      {% endfor %}
+    {% endif %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/unlock.js') }}"></script>
+  {% if not locked %}<script src="{{ url_for('static', filename='js/export_menu.js') }}"></script>{% endif %}
+  {% include "_scripts.html" %}
+</body>
+</html>

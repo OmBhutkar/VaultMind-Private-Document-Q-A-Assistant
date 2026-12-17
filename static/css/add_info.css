@@ -1,0 +1,207 @@
+/* "Add info" panel (static/js/add_info.js). The dialog itself looks like the chat's
+   source popup (css/source_preview.css). */
+
+.info-dialog { width: min(720px, calc(100vw - 32px)); }
+.info-dialog .srcp-body { display: grid; gap: 16px; align-content: start; font-family: inherit; }
+.info-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); width: max-content; max-width: 100%; }
+.info-tab {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.info-tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.info-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.info-panel { display: grid; gap: 12px; }
+.info-panel[hidden] { display: none; }
+.info-field { display: grid; gap: 5px; }
+.info-label { font-weight: 600; font-size: .86rem; }
+.info-input, .info-text {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .93rem;
+  line-height: 1.5;
+}
+.info-input { min-height: 40px; }
+.info-text { min-height: 96px; resize: vertical; }
+.info-input:focus, .info-text:focus { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--accent); }
+.info-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.info-row .info-hint { flex: 1 1 180px; margin: 0; }
+.info-hint { margin: 0; color: var(--muted); font-size: .8rem; }
+.info-hint[data-voice="recording"], .info-hint[data-voice="error"] { color: var(--danger); font-weight: 600; }
+.info-hint[data-voice="working"], .info-hint[data-voice="starting"] { color: var(--accent); font-weight: 600; }
+.info-mic { border: 1px solid var(--border); }
+.info-voice:empty { display: none; }
+
+/* Where it belongs (main chat): a category, then one of its documents. */
+.info-target {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.info-target-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+.info-target-row .info-field[hidden] { display: none; }
+.info-select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+}
+.info-select:focus { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--accent); }
+.info-select:disabled { opacity: .6; }
+@media (max-width: 640px) { .info-target-row { grid-template-columns: 1fr; } }
+
+/* A locked document's PIN, asked right under the choice. */
+.info-pin {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn, #d97706) 45%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--warn, #d97706) 8%, var(--surface));
+}
+.info-pin[hidden] { display: none; }
+.info-pin-text { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .86rem; font-weight: 600; }
+.info-pin-icon { display: grid; place-items: center; color: var(--warn, #d97706); flex: none; }
+.info-pin-icon .icon { width: 16px; height: 16px; }
+.info-pin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.info-pin-input { width: 140px; min-height: 36px; }
+.info-pin-input:not(:placeholder-shown) { letter-spacing: .3em; }
+.info-pin-error { margin: 0; color: var(--danger); font-size: .8rem; font-weight: 600; }
+.info-pin-error:empty { display: none; }
+
+/* The file: a drop area, then the chosen file as a chip with its own title and note. */
+.info-file-input { display: none; }
+.info-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 26px 18px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-2, .2s) var(--ease, ease), background var(--dur-2, .2s) var(--ease, ease);
+}
+.info-drop[hidden] { display: none; }
+.info-drop:hover, .info-drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.info-drop:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.info-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.info-drop-icon .icon { width: 24px; height: 24px; }
+.info-drop-title { margin: 4px 0 0; font-weight: 600; }
+.info-drop-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.info-drop-hint { margin: 0; color: var(--muted); font-size: .8rem; }
+
+.info-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.info-chip[hidden] { display: none; }
+.info-chip-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.info-chip-icon .icon { width: 18px; height: 18px; }
+.info-chip-text { display: grid; min-width: 0; flex: 1; }
+.info-chip-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.info-chip-text small { color: var(--muted); font-size: .76rem; }
+.info-chip-remove {
+  display: grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.info-chip-remove:hover { background: var(--surface-2); color: var(--danger); }
+.info-chip-remove .icon { width: 16px; height: 16px; }
+.info-file-fields { display: grid; gap: 12px; }
+.info-file-fields[hidden] { display: none; }
+.info-progress { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.info-progress[hidden], .info-progress-text[hidden] { display: none; }
+.info-progress-bar { width: 3%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s var(--ease, ease); }
+.info-row-end { justify-content: space-between; }
+
+/* What happened */
+.info-result:empty { display: none; }
+.info-result { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.info-message { margin: 0; font-weight: 600; font-size: .9rem; }
+.info-message.is-done { color: var(--good); }
+.info-message.is-error { color: var(--danger); }
+.info-message.is-working { color: var(--accent); }
+.info-events { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.info-event { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .88rem; }
+.info-event-actions { display: flex; gap: 6px; }
+.info-event-actions .btn, .info-item-actions .btn { text-decoration: none; }
+.info-event-actions .icon { width: 14px; height: 14px; }
+
+/* What's been added */
+.info-saved h3 { margin: 4px 0 8px; font-size: .8rem; color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
+.info-empty { margin: 0; color: var(--muted); font-size: .86rem; }
+.info-empty[hidden] { display: none; }
+.info-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.info-item-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.info-item.is-file .info-item-icon { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); }
+.info-item-icon .icon { width: 17px; height: 17px; }
+.info-item-body { min-width: 0; flex: 1; }
+.info-item-title { margin: 0; font-weight: 650; font-size: .93rem; overflow-wrap: anywhere; }
+.info-item-meta { margin: 2px 0 0; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.info-item-text {
+  margin: 6px 0 0;
+  font-size: .86rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.info-item-actions { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
+.info-editor { display: grid; gap: 10px; width: 100%; }
+
+@media (max-width: 640px) {
+  .info-item { flex-wrap: wrap; }
+  .info-item-actions { width: 100%; justify-content: flex-end; }
+  .info-event { flex-direction: column; align-items: flex-start; }
+}

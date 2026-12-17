@@ -1,0 +1,93 @@
+/* The chat's mic button (static/js/voice_input.js), at the start of the message box. */
+
+.chat-page .composer-box.has-mic { padding-left: 6px; }
+
+.chat-page .mic-btn {
+  --level: 0;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--c-base, .2s) var(--c-ease, ease), color var(--c-base, .2s) var(--c-ease, ease);
+}
+.chat-page .mic-btn .icon { position: relative; z-index: 1; width: 19px; height: 19px; }
+.chat-page .mic-btn .mic-stop { display: none; fill: currentColor; stroke: none; }
+.chat-page .mic-btn[data-state="idle"]:hover { background: var(--accent-soft); color: var(--accent); }
+.chat-page .mic-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.chat-page .mic-btn:disabled { cursor: progress; }
+
+/* Recording: red, a stop square, and a ring that grows with your voice. */
+.chat-page .mic-btn[data-state="recording"] { background: var(--danger); color: #fff; }
+.chat-page .mic-btn[data-state="recording"] .mic-glyph { display: none; }
+.chat-page .mic-btn[data-state="recording"] .mic-stop { display: block; }
+.chat-page .mic-btn[data-state="recording"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 calc(3px + var(--level) * 9px) color-mix(in srgb, var(--danger) 26%, transparent);
+  transition: box-shadow .1s linear;
+}
+
+/* Opening the mic / turning speech into text: a spinner in place of the icon. */
+.chat-page .mic-btn[data-state="starting"],
+.chat-page .mic-btn[data-state="working"] { color: var(--accent); background: var(--accent-soft); }
+.chat-page .mic-btn[data-state="starting"] .icon,
+.chat-page .mic-btn[data-state="working"] .icon { opacity: 0; }
+.chat-page .mic-btn[data-state="starting"]::after,
+.chat-page .mic-btn[data-state="working"]::after {
+  content: "";
+  position: absolute;
+  width: 18px; height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: mic-spin .8s linear infinite;
+}
+@keyframes mic-spin { to { transform: rotate(360deg); } }
+
+/* The hint under the box says what the mic is doing. */
+.chat-page .composer-hint[data-voice="recording"] { color: var(--danger); font-weight: 600; }
+.chat-page .composer-hint[data-voice="recording"]::before {
+  content: "";
+  display: inline-block;
+  width: 7px; height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  vertical-align: 1px;
+  animation: mic-blink 1s ease-in-out infinite;
+}
+.chat-page .composer-hint[data-voice="error"] { color: var(--danger); font-weight: 600; }
+.chat-page .composer-hint[data-voice="working"],
+.chat-page .composer-hint[data-voice="starting"] { color: var(--accent); font-weight: 600; }
+@keyframes mic-blink { 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-page .mic-btn::after,
+  .chat-page .composer-hint[data-voice="recording"]::before { animation-duration: 2.4s; }
+  .chat-page .mic-btn[data-state="recording"]::before { transition: none; }
+}
+
+/* Why the mic can't listen, and how to fix it — above the message box. */
+.chat-page .voice-help {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  animation: voice-help-in .18s var(--c-ease, ease);
+}
+.chat-page .voice-help[hidden] { display: none; }
+.chat-page .voice-help-title { margin: 0 0 4px; font-weight: 700; font-size: .92rem; color: var(--text); }
+.chat-page .voice-help-text { margin: 0 0 6px; font-size: .85rem; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.chat-page .voice-help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+@keyframes voice-help-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .chat-page .voice-help { animation: none; } }

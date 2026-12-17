@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <title>My Documents — Document AI</title>
+</head>
+<body>
+  {% import "_icons.html" as ic %}
+  {% import "_category_icons.html" as cc %}
+  {% include "_nav.html" %}
+
+  <header class="topbar">
+    <h1>My <span class="gradient-text">Documents</span></h1>
+    <p class="sub">Every document is Public by default. Switch on <b>Private</b> to protect one with a 4-digit password.</p>
+  </header>
+
+  {# A ?category= link is filtered by the server, so only that category's
+     documents are on the page: the chips then navigate instead of filtering
+     in place, and the other categories' counts aren't known. #}
+  {% set total = groups.values()|map('length')|sum %}
+  <main class="wrap dl" id="docList" data-mode="{{ 'server' if active_category else 'all' }}"
+        data-active="{{ active_category or '' }}" data-has-password="{{ 'true' if has_document_password else 'false' }}"
+        data-bin-days="{{ recycle_bin_days|default(30) }}">
+
+    <section class="card dl-toolbar" id="docToolbar" data-reveal {{ 'hidden' if not any_documents and not active_category else '' }}>
+      <div class="dl-toolbar-row">
+        <div class="dl-search">
+          {{ ic.icon('search') }}
+          <input type="search" id="docSearch" placeholder="Search by file name" autocomplete="off" spellcheck="false" aria-label="Search documents by file name">
+          <button type="button" class="dl-search-clear" id="docSearchClear" aria-label="Clear search" hidden>{{ ic.icon('x') }}</button>
+          <kbd class="dl-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <a class="btn primary dl-upload" href="{{ url_for('dashboard') }}">{{ ic.icon('upload') }} <span>Upload document</span></a>
+      </div>
+
+      <nav class="dl-chips" id="docChips" aria-label="Filter by category">
+        <a class="dl-chip {{ '' if active_category else 'is-active' }}" href="{{ url_for('documents') }}" data-filter="">
+          {{ ic.icon('layers') }}<span class="dl-chip-label">All</span>{% if not active_category %}<span class="dl-chip-n">{{ total }}</span>{% endif %}
+        </a>
+        {% for label in categories %}
+        {% set n = groups.get(label, [])|length %}
+        <a class="dl-chip {{ 'is-active' if label == active_category else '' }} {{ 'is-zero' if not n and not active_category else '' }}"
+           href="{{ url_for('documents') }}#{{ label|urlencode }}" data-filter="{{ label }}" data-tone="{{ cc.cat_tone(label) }}">
+          {{ cc.cat_icon(label) }}<span class="dl-chip-label">{{ label }}</span>{% if not active_category or label == active_category %}<span class="dl-chip-n">{{ n }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+
+      <p class="dl-summary" id="docSummary" role="status">{% if active_category %}{{ total }} document{{ '' if total == 1 else 's' }} in {{ active_category }}{% else %}{{ total }} document{{ '' if total == 1 else 's' }}{% endif %}</p>
+    </section>
+
+    {% for label in categories %}
+    {% set docs = groups.get(label, []) %}
+    <section class="card dl-group" data-label="{{ label }}" data-tone="{{ cc.cat_tone(label) }}" {{ 'data-reveal' if docs else 'hidden' }}>
+      <header class="dl-group-head">
+        <span class="dl-group-icon">{{ cc.cat_icon(label) }}</span>
+        <h3>{{ label }}</h3>
+        <span class="dl-group-count">{{ docs|length }}</span>
+        <a class="dl-group-chat" href="{{ url_for('chat_page', category=label) }}" title="Chat with {{ label }} documents" aria-label="Chat with {{ label }} documents">{{ ic.icon('chat') }}<span>Chat</span></a>
+      </header>
+
+      <div class="dl-list">
+        {% for doc in docs %}
+        {% set is_private = doc.visibility == 'private' %}
+        <article class="dl-item" data-id="{{ doc.document_id }}" data-category="{{ label }}"
+                 data-uploaded="{{ doc.uploaded_at }}" data-private="{{ 'true' if is_private else 'false' }}">
+          <div class="dl-row">
+            <span class="dl-icon">
+              <span class="dl-icon-doc">{{ ic.icon('doc') }}</span>
+              <span class="dl-icon-lock">{{ ic.icon('lock') }}</span>
+            </span>
+            <div class="dl-main">
+              <div class="dl-title">
+                <a class="dl-name" href="{{ url_for('document_view', document_id=doc.document_id) }}">{{ doc.filename }}</a>
+                <span class="badge is-private dl-badge-private">{{ ic.icon('lock') }} Private</span>
+                <span class="badge is-public dl-badge-public">{{ ic.icon('globe') }} Public</span>
+              </div>
+              <div class="dl-meta">
+                <span>{{ doc.uploaded_at[:10] }}</span>
+                <span>{{ doc.page_count }} page{{ '' if doc.page_count == 1 else 's' }}</span>
+                {% set ocr = doc.ocr %}
+                {% if ocr and ocr.language_labels %}<span title="Languages found by OCR (detected automatically)">{{ ocr.language_labels|join(', ') }}</span>
+                {% elif doc.languages %}<span>{{ doc.languages|join(', ') }}</span>{% endif %}
+                {% if ocr %}<span>{{ '{:,}'.format(ocr.characters) }} characters</span>{% endif %}
+                {% if ocr and ocr.low_confidence_regions %}<span class="dl-warn" title="Regions the OCR was not sure about">{{ ocr.low_confidence_regions }} low-confidence region{{ '' if ocr.low_confidence_regions == 1 else 's' }}</span>{% endif %}
+                {% if doc.ocr_status != 'success' %}<span class="dl-warn">{{ doc.ocr_status|replace('_', ' ') }}</span>{% endif %}
+              </div>
+            </div>
+
+            <div class="dl-actions">
+              <a class="btn sm" href="{{ url_for('document_view', document_id=doc.document_id) }}">{{ ic.icon('eye') }} View</a>
+              <a class="btn sm" href="{{ url_for('shared_document_chat_page', document_id=doc.document_id) }}">{{ ic.icon('chat') }} Chat</a>
+              <label class="dl-switch" title="Require a 4-digit password to open this document">
+                <input type="checkbox" class="private-toggle" data-id="{{ doc.document_id }}"
+                       {{ 'checked' if is_private else '' }}>
+                <span class="dl-switch-track"><span class="dl-switch-thumb"></span></span>
+                <span class="dl-switch-label">Private</span>
+              </label>
+              <div class="dl-more">
+                <button type="button" class="pg-ibtn dl-more-btn" aria-expanded="false" aria-controls="more-{{ doc.document_id }}"
+                        aria-label="More actions for {{ doc.filename }}" title="More actions">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+                </button>
+                <div class="dl-pop" id="more-{{ doc.document_id }}" hidden>
+                  <a class="dl-pop-item" href="{{ url_for('chat_page', document=doc.document_id) }}">{{ ic.icon('spark') }}<span>Open in main chat</span></a>
+                  <label class="dl-pop-item dl-pop-field">
+                    {{ ic.icon('folder') }}<span>Move to</span>
+                    <select class="select category-change" data-id="{{ doc.document_id }}">
+                      {% for c in categories %}
+                      <option value="{{ c }}" {{ 'selected' if c == doc.category else '' }}>{{ c }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                  <button type="button" class="dl-pop-item reminder-btn" data-id="{{ doc.document_id }}">{{ ic.icon('bell') }}<span>Add reminder</span></button>
+                  <button type="button" class="dl-pop-item download-btn" data-id="{{ doc.document_id }}">{{ ic.icon('download') }}<span>Download original</span></button>
+                  <button type="button" class="dl-pop-item rename-btn" data-id="{{ doc.document_id }}">{{ ic.icon('edit') }}<span>Rename</span></button>
+                  <button type="button" class="dl-pop-item is-danger delete-btn" data-id="{{ doc.document_id }}">{{ ic.icon('trash') }}<span>Delete document</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {# The same password panel serves both directions of the switch (turning Private
+             on, and turning it off again back to Public) and deleting a Private document. #}
+          <div class="lock-panel" hidden data-mode="private"
+               data-hint-private-new="Choose a 4-digit password. It becomes your document password for every document you make Private, and it can't be changed later — so remember it."
+               data-hint-private-set="Enter your document password to make this document Private."
+               data-hint-public="Enter your document password to make this document Public. It will then open without a password."
+               data-hint-delete="This document is Private. Enter your document password to move it to the Recycle bin — you can restore it for {{ recycle_bin_days|default(30) }} days.">
+            <span class="lock-panel-icon">{{ ic.icon('key') }}</span>
+            <div class="lock-panel-body">
+              <p class="lock-hint"></p>
+              <div class="share-row">
+                <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}"
+                       class="pin-input private-password-input" placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password">
+                <button class="btn primary sm private-confirm-btn" data-id="{{ doc.document_id }}">
+                  <span class="lp-ico lp-ico-lock">{{ ic.icon('lock') }}</span><span class="lp-ico lp-ico-unlock">{{ ic.icon('unlock') }}</span><span class="lp-ico lp-ico-trash">{{ ic.icon('trash') }}</span>
+                  <span class="confirm-label">Make Private</span>
+                </button>
+                <button class="btn sm private-cancel-btn" type="button">Cancel</button>
+              </div>
+              <div class="private-error errorbox" role="alert" hidden></div>
+            </div>
+          </div>
+
+          {# Add reminder (alerts/custom_reminders.py): the user's own alert on this document;
+             a locked document asks for its password too. #}
+          <div class="lock-panel reminder-panel" hidden>
+            <span class="lock-panel-icon">{{ ic.icon('bell') }}</span>
+            <div class="lock-panel-body">
+              <p class="lock-hint reminder-hint">Set your own reminder on this document. It shows in Alerts and the bell, like the dates found in the document.</p>
+              <div class="share-row">
+                <input type="text" class="text-input reminder-title" maxlength="120" autocomplete="off"
+                       placeholder="e.g. Renew passport" aria-label="What to be reminded of">
+                <input type="date" class="text-input reminder-date" aria-label="Reminder date">
+                <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" hidden
+                       class="pin-input reminder-pin" placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password">
+                <button class="btn primary sm reminder-save-btn" type="button">{{ ic.icon('bell') }}<span>Add reminder</span></button>
+                <button class="btn sm reminder-cancel-btn" type="button">Cancel</button>
+              </div>
+              <div class="reminder-error errorbox" role="alert" hidden></div>
+            </div>
+          </div>
+
+          {# Download original (modules/download.py): a locked document asks for its password first. #}
+          <div class="lock-panel download-panel" hidden>
+            <span class="lock-panel-icon">{{ ic.icon('download') }}</span>
+            <div class="lock-panel-body">
+              <p class="lock-hint">This document is Private. Enter your document password to download the original file.</p>
+              <div class="share-row">
+                <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}"
+                       class="pin-input download-pin" placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password">
+                <button class="btn primary sm download-confirm-btn" type="button">{{ ic.icon('download') }}<span>Download</span></button>
+                <button class="btn sm download-cancel-btn" type="button">Cancel</button>
+              </div>
+              <div class="download-error errorbox" role="alert" hidden></div>
+            </div>
+          </div>
+
+          {# Rename (modules/rename.py): the file type stays; a Private document also asks for its password. #}
+          <div class="lock-panel rename-panel" hidden>
+            <span class="lock-panel-icon">{{ ic.icon('edit') }}</span>
+            <div class="lock-panel-body">
+              <p class="lock-hint rename-hint"></p>
+              <div class="share-row">
+                <input type="text" class="text-input rename-input" maxlength="120" autocomplete="off" spellcheck="false"
+                       aria-label="New name for {{ doc.filename }}">
+                <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" hidden
+                       class="pin-input rename-pin" placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password">
+                <button class="btn primary sm rename-save-btn" type="button">{{ ic.icon('edit') }}<span>Rename</span></button>
+                <button class="btn sm rename-cancel-btn" type="button">Cancel</button>
+              </div>
+              <div class="rename-error errorbox" role="alert" hidden></div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <section class="card dl-empty" id="docEmpty" {{ 'hidden' if any_documents else '' }}>
+      <svg class="dl-empty-art" viewBox="0 0 160 110" aria-hidden="true">
+        <ellipse class="art-shadow" cx="80" cy="98" rx="52" ry="7"/>
+        <path class="art-folder-back" d="M22 30a8 8 0 0 1 8-8h26l10 11h46a8 8 0 0 1 8 8v47a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z"/>
+        <rect class="art-paper" x="36" y="36" width="76" height="52" rx="6" transform="rotate(-4 74 62)"/>
+        <rect class="art-paper-line" x="46" y="48" width="36" height="5" rx="2.5" transform="rotate(-4 74 62)"/>
+        <rect class="art-paper-line" x="46" y="59" width="52" height="4" rx="2" transform="rotate(-4 74 62)"/>
+        <path class="art-folder-front" d="M22 50a8 8 0 0 1 8-8h100a8 8 0 0 1 8 8v37a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z"/>
+        <path class="art-spark" d="M128 22v10M123 27h10"/>
+      </svg>
+      <div data-empty="vault" {{ 'hidden' if active_category else '' }}>
+        <h2>No documents yet</h2>
+        <p>Upload one from the <a href="{{ url_for('dashboard') }}">dashboard</a> to get started — it's read and made searchable on this device.</p>
+        <a class="btn primary" href="{{ url_for('dashboard') }}">{{ ic.icon('upload') }} Upload a document</a>
+      </div>
+      <div data-empty="category" {{ '' if active_category else 'hidden' }}>
+        <h2>Nothing in <span class="dl-empty-name">{{ active_category }}</span> yet</h2>
+        <p>Upload a document, or move one here from its <b>More</b> menu.</p>
+        <a class="btn" href="{{ url_for('documents') }}">Show all documents</a>
+      </div>
+      <div data-empty="search" hidden>
+        <h2>No documents match</h2>
+        <p>Try a different file name, or clear the filters to see everything.</p>
+        <button type="button" class="btn" id="docClear">Clear filters</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='js/documents.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

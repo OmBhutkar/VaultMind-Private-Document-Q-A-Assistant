@@ -1,0 +1,89 @@
+{% import "_icons.html" as ic %}
+{# The app bar. Signed in: the full set of links plus the user and Logout. Signed out
+   (the OCR playground): the brand, that page and Log in. Below 900px the links
+   become a dropdown opened by #navToggle; #themeToggle is always visible. The
+   wiring (theme, menu, sliding .nav-indicator) lives in static/js/ui.js. #}
+<header class="appnav" id="appnav">
+  <div class="appnav-inner">
+    <a class="brand" href="{{ url_for('dashboard' if username else 'login') }}">
+      <span class="brand-mark">{{ ic.icon('doc') }}</span>
+      Document AI
+    </a>
+    <nav class="navlinks" id="navMenu" aria-label="Main">
+      <span class="nav-indicator" aria-hidden="true"></span>
+      {% if username %}
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active == 'dashboard' else '' }}"{% if active == 'dashboard' %} aria-current="page"{% endif %}>
+        {{ ic.icon('grid') }}<span class="label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('documents') }}" class="{{ 'active' if active == 'documents' else '' }}"{% if active == 'documents' %} aria-current="page"{% endif %}>
+        {{ ic.icon('folder') }}<span class="label">My Documents</span>
+      </a>
+      <a href="{{ url_for('chat_page') }}" class="{{ 'active' if active == 'chat' else '' }}"{% if active == 'chat' %} aria-current="page"{% endif %}>
+        {{ ic.icon('chat') }}<span class="label">Chat</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('ocr_tool') }}" class="{{ 'active' if active == 'ocr' else '' }}"{% if active == 'ocr' %} aria-current="page"{% endif %}>
+        {{ ic.icon('scan') }}<span class="label">OCR Playground</span>
+      </a>
+      {% if username %}
+      {# The username opens a small menu (static/js/user_menu.js): the Recycle bin.
+         `recycle_bin_url` comes from recycle_bin/routes.py; without that blueprint
+         (a cut-down app in tests) the username is shown plain, as before. #}
+      {% if recycle_bin_url is not defined %}
+      <span class="navuser-wrap"><span class="navuser">
+        <span class="avatar">{{ (username or '?')[:1]|upper }}</span>
+        <span class="username">{{ username }}</span>
+      </span></span>
+      {% else %}
+      {% set bin_count = recycle_bin_count|default(0) %}
+      <div class="navuser-wrap">
+        <button type="button" class="navuser{{ ' is-current' if active == 'recycle_bin' else '' }}" id="userMenuBtn"
+                aria-haspopup="true" aria-expanded="false" aria-controls="userMenu" title="Your account">
+          <span class="avatar">{{ (username or '?')[:1]|upper }}</span>
+          <span class="username">{{ username }}</span>
+          {% if bin_count %}<span class="navuser-dot" aria-hidden="true"></span>{% endif %}
+          {{ ic.icon('chevron-down', 'icon navuser-caret') }}
+        </button>
+        <div class="user-menu" id="userMenu" hidden>
+          <div class="user-menu-head">
+            <span class="avatar">{{ (username or '?')[:1]|upper }}</span>
+            <span><b>{{ username }}</b><small>Signed in</small></span>
+          </div>
+          <a class="user-menu-item" href="{{ recycle_bin_url }}"
+             {% if active == 'recycle_bin' %} aria-current="page"{% endif %}>
+            {{ ic.icon('trash') }}
+            <span class="user-menu-text">Recycle bin<small>Deleted documents, kept {{ recycle_bin_days|default(30) }} days</small></span>
+            <span class="user-menu-count" id="recycleBinCount"{% if not bin_count %} hidden{% endif %}>{{ bin_count }}</span>
+          </a>
+          {# Every chat at once, after the login password (chat_history/routes.py); the
+             chats of password-protected documents are kept. #}
+          {% if delete_chats_url is defined %}
+          <button type="button" class="user-menu-item is-danger" id="deleteAllChatsBtn" data-url="{{ delete_chats_url }}">
+            {{ ic.icon('chat-x') }}
+            <span class="user-menu-text">Delete all chats<small>Chats of password-protected documents are kept</small></span>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" class="logout" title="Log out">
+        {{ ic.icon('logout') }}<span class="label">Logout</span>
+      </a>
+      {% else %}
+      <a href="{{ url_for('login') }}" class="login">
+        {{ ic.icon('key') }}<span class="label">Log in</span>
+      </a>
+      {% endif %}
+    </nav>
+    <div class="nav-actions">
+      {# Alerts (alerts/): the bell, with a badge for the dates that need action soon. #}
+      {% if username and alert_summary is defined %}{% include "_alert_bell.html" %}{% endif %}
+      <button type="button" id="themeToggle" class="icon-btn theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch theme">
+        {{ ic.icon('sun', 'icon icon-sun') }}{{ ic.icon('moon', 'icon icon-moon') }}
+      </button>
+      <button type="button" id="navToggle" class="icon-btn nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="navMenu">
+        {{ ic.icon('menu', 'icon icon-menu') }}{{ ic.icon('x', 'icon icon-close') }}
+      </button>
+    </div>
+  </div>
+</header>

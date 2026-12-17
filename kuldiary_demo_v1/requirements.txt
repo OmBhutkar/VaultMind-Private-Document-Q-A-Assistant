@@ -1,0 +1,15 @@
+# Install these INTO OCR_Extractor's existing virtual environment — do not create a
+# fresh one. OCR_Extractor's venv already has ctranslate2, transformers and PaddleOCR,
+# which this app needs too (it imports OCR_Extractor's code directly, see demo_config.py).
+# OCR_Extractor's own venv (D:\OCR-AI-Part-V2-main\.venv) already has flask, chromadb,
+# onnxruntime and tokenizers at or above these versions, so on this machine there is
+# usually nothing left to install — this file is here for a venv that doesn't yet.
+#
+#   (activate OCR_Extractor's venv first, then, from this kuldiary_demo_v1/ folder:)
+#   pip install -r requirements.txt
+
+flask>=3.0
+chromadb>=0.5
+onnxruntime>=1.18
+tokenizers>=0.19
+numpy>=1.26

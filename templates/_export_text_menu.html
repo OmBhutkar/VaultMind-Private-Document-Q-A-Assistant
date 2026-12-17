@@ -1,0 +1,20 @@
+{% import "_icons.html" as ic %}
+{# The document page's "Export text" menu: the extracted text as a .txt or a PDF
+   (pdf_export/routes.py export_text). Include it only while the text is shown —
+   never for a locked document. Needs `doc`; static/js/export_menu.js drives it.
+   Plain links (the server sends them as attachments), so a document that has
+   locked again meanwhile just leads back to its page and its password form. #}
+<div class="dv-export">
+  <button type="button" class="btn dv-export-btn" id="exportTextBtn"
+          aria-haspopup="true" aria-expanded="false" aria-controls="exportTextMenu">
+    {{ ic.icon('download') }}<span>Export text</span>{{ ic.icon('chevron-down') }}
+  </button>
+  <div class="dl-pop dv-export-pop" id="exportTextMenu" hidden>
+    <a class="dl-pop-item" href="{{ url_for('pdf_export.export_text', document_id=doc.document_id, fmt='txt') }}">
+      {{ ic.icon('doc') }}<span>Text file</span><small>.txt</small>
+    </a>
+    <a class="dl-pop-item" href="{{ url_for('pdf_export.export_text', document_id=doc.document_id, fmt='pdf') }}">
+      {{ ic.icon('download') }}<span>PDF document</span><small>.pdf</small>
+    </a>
+  </div>
+</div>

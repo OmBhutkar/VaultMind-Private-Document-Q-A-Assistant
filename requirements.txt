@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# Python 3.11 (what the project is developed and tested on).
+#
+#   Windows:          macOS / Linux:
+#   py -m pip ...     python3 -m pip ...
+#
+#   py -m venv .venv                          # keep the venv OUT of a OneDrive /
+#                                             # Dropbox folder: file sync has
+#                                             # been seen deleting files from it
+#   .venv\Scripts\activate
+#   py -m pip install -r requirements.txt
+#
+# One-time model downloads — ALL of them go into the project's models/ folder
+# (config.MODELS_DIR). Everything at once:
+#   py tools/download_models.py          # or --check to see what is there
+# or one at a time (each is optional; the app degrades without it):
+#   py setup_ocr_models.py               # PaddleOCR PP-OCRv5/v6       -> models/paddlex/
+#   py tools/export_bge_m3.py            # BGE-M3 -> ONNX (primary embeddings; needs `onnx`)
+#                                        #                             -> models/bge-m3-onnx/
+#   py -m modules.embeddings download-fallback   # multilingual-e5-small (secondary embeddings)
+#   py -m indicbert.download_model       # IndicBERT v2 (no token needed)
+#   py -m modules.llm download           # local chat model (Qwen2.5-1.5B, int8)
+#   py -m modules.translation download   # NLLB-200 translator (~2.5 GB; CC-BY-NC)
+#   py -m voice.transcriber download     # faster-whisper-small (voice input)
+#
+# GPU build of PaddlePaddle instead of the CPU one (install it first):
+#   py -m pip install paddlepaddle-gpu -i https://www.paddlepaddle.org.cn/packages/stable/cu118/
+# See: https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/installation.en.md
+#
+# Tested with (the 700+ tests pass on exactly these):
+#   Flask 3.1.3, Werkzeug 3.1.8, paddlepaddle 3.4.0, paddleocr 3.7.0, paddlex 3.7.2,
+#   opencv-contrib-python 4.10.0.84, numpy 2.3.5, pymupdf 1.28.2, chromadb 1.5.9,
+#   sentence-transformers 6.1.0, transformers 5.17.0, torch 2.14.0, ctranslate2 4.8.2,
+#   langchain-core 1.6.4, sentencepiece 0.2.2, huggingface_hub 1.32.0
+# paddlepaddle 3.4.0 is served by Paddle's own index, not PyPI (PyPI stops at
+# 3.3.x for Python 3.11); any 3.x works, so a plain install from PyPI is fine.
+# paddlex pins PyYAML==6.0.2 while the newest chromadb dependencies want >=6.0.3.
+# A fresh `pip install -r requirements.txt` resolves anyway (checked with a dry
+# run: pip settles on PyYAML 6.0.2); only re-installing a full `pip freeze` of the
+# tested environment trips on it — use `pip install --no-deps -r <freeze>` for that.
+# ---------------------------------------------------------------------------
+
+# --- Web app ---------------------------------------------------------------
+Flask>=3.0
+Werkzeug>=3.0
+requests>=2.31          # hosted IndicBERT API client (indicbert/api_client.py)
+
+# Production server. Not a hard dependency: gunicorn does not run on Windows
+# (it needs fcntl), so the Dockerfile installs it separately.
+#   Linux/macOS/Docker : py -m pip install gunicorn
+#   Windows            : py -m pip install waitress
+
+# --- OCR (ocr/, modules/ocr_pipeline.py) -----------------------------------
+paddlepaddle>=3.0.0     # the framework paddleocr runs on
+paddleocr>=3.0.0
+# paddlex (installed by paddleocr) needs this exact OpenCV flavour. Do NOT add
+# opencv-python as well: both provide `cv2`, and installing the two together
+# leaves a half-overwritten package.
+opencv-contrib-python>=4.10,<5
+numpy>=1.24
+Pillow>=10.0
+pymupdf>=1.24           # PDF text layer + page images (modules/ocr_pipeline.py)
+reportlab>=4.0          # chat history PDF export (pdf_export/chat_pdf.py)
+beautifulsoup4>=4.12    # web pages and e-books (readers/web.py); Word, Excel, PowerPoint and
+                        # OpenDocument are read with the standard library + openpyxl, no extra package
+
+# --- Document vault and search ---------------------------------------------
+openpyxl>=3.1           # users.xlsx (utils/excel_manager.py)
+chromadb>=0.5           # vector store (modules/vector_store.py), used directly
+onnxruntime>=1.17       # runs BGE-M3, the primary embedding model (modules/embeddings.py),
+                        # and the optional int8 reranker (modules/reranker.py)
+sentence-transformers>=3.0   # the secondary e5 embeddings (modules/embeddings.py)
+langchain-core>=0.2     # PromptTemplate (modules/rag.py)
+langchain-text-splitters>=0.2   # long-paragraph splitting (modules/text_processing.py)
+
+# --- Local language models (all offline; no external API) ------------------
+transformers>=4.56      # tokenizers + chat template; `dtype=` (modules/llm.py) needs 4.56+
+torch>=2.2              # IndicBERT (indicbert/service.py) and the embeddings
+ctranslate2>=4.0        # int8 CPU inference: chat model (modules/llm.py), translator (modules/translation.py)
+sentencepiece>=0.2      # tokenizers of IndicBERT and NLLB
+huggingface_hub>=0.25   # the one-time model downloads (modules.llm / indicbert / modules.translation)
+faster-whisper>=1.2,<2  # voice questions, speech to text on this PC (voice/); pulls in av (audio decoding).
+                        # Model: Systran/faster-whisper-small from models/, never downloaded by the app
+sounddevice>=0.5        # the mic on http://<this PC's IP>: records from this computer's microphone (voice/local_mic.py)
+
+# --- One-time model export only (tools/export_bge_m3.py) --------------------
+onnx>=1.16              # writes and int8-quantizes the BGE-M3 graph; the app never imports it
+
+# --- Dev / test only -------------------------------------------------------
+pytest>=8.0
+ipykernel>=6.0          # run indicbert/IndicBERT_Demo.ipynb
+nbconvert>=7.0          # execute the notebook from the command line

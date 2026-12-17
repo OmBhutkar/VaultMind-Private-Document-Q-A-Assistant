@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <title>Dashboard — Document AI</title>
+</head>
+<body>
+  {% import "_icons.html" as ic %}
+  {% import "_category_icons.html" as cc %}
+  {% include "_nav.html" %}
+
+  <main class="wrap dash">
+
+    <section class="card dash-hero" data-reveal>
+      <div class="dash-hero-copy">
+        <span class="dash-eyebrow">{{ ic.icon('lock') }} Your private vault &middot; everything stays on this device</span>
+        <h1><span id="greeting">Welcome back</span>, <span class="gradient-text">{{ username }}</span></h1>
+        <p>Upload a document — it's read, classified and made searchable, then ask anything about it in chat.</p>
+        <div class="dash-hero-actions">
+          <a href="{{ url_for('chat_page') }}" class="btn primary">{{ ic.icon('chat') }} Chat with My Documents</a>
+          <a href="{{ url_for('documents') }}" class="btn">{{ ic.icon('folder') }} Manage My Documents</a>
+          {# The bell: the only place alerts show on the dashboard — it opens the Alerts page, where
+             they are listed. The number is every open alert; the colour is the most urgent one; the
+             data-critical / data-first are what dashboard.js announces in a toast when something is critical. #}
+          {% set open_alerts = alert_summary.count if alert_summary is defined else 0 %}
+          {% set critical_alerts = alerts|selectattr('severity', 'equalto', 'critical')|list %}
+          <a href="{{ url_for('alerts.alerts_page') }}" id="heroAlerts" class="btn hero-alerts"
+             data-severity="{{ alert_summary.highest if alert_summary is defined and alert_summary.attention else 'none' }}"
+             data-critical="{{ critical_alerts|length }}"
+             {% if critical_alerts %}data-first="{{ critical_alerts[0].title }}{% if critical_alerts[0].subject %} · {{ critical_alerts[0].subject }}{% endif %}: {{ critical_alerts[0].message }}"{% endif %}
+             aria-label="Alerts{% if open_alerts %}: {{ open_alerts }} open{% endif %}">
+            {{ ic.icon('bell') }} Alerts{% if open_alerts %}<span class="hero-alerts-n">{{ open_alerts }}</span>{% endif %}
+          </a>
+        </div>
+      </div>
+      <svg class="dash-hero-art" viewBox="0 0 260 170" aria-hidden="true">
+        <defs>
+          <linearGradient id="artBadge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--accent)"/>
+            <stop offset="1" style="stop-color: var(--accent-2)"/>
+          </linearGradient>
+        </defs>
+        <g class="art-card art-card-back" transform="rotate(-9 96 92)"><rect x="42" y="26" width="112" height="118" rx="14"/></g>
+        <g class="art-card art-card-mid" transform="rotate(5 130 88)"><rect x="66" y="22" width="116" height="122" rx="14"/></g>
+        <g class="art-card art-card-front">
+          <rect x="86" y="30" width="122" height="122" rx="14"/>
+          <rect class="art-line art-line-strong" x="104" y="52" width="58" height="8" rx="4"/>
+          <rect class="art-line" x="104" y="72" width="86" height="6" rx="3"/>
+          <rect class="art-line" x="104" y="86" width="74" height="6" rx="3"/>
+          <rect class="art-line" x="104" y="100" width="80" height="6" rx="3"/>
+        </g>
+        <g class="art-badge" transform="translate(196 124)">
+          <circle r="27" fill="url(#artBadge)"/>
+          <g class="art-lock" transform="translate(-10 -11)">
+            <rect x="1" y="9" width="18" height="13" rx="3"/>
+            <path d="M5 9V6.5a5 5 0 0 1 10 0V9"/>
+          </g>
+        </g>
+        <path class="art-spark" d="M38 58v12M32 64h12"/>
+        <path class="art-spark art-spark-2" d="M226 40v10M221 45h10"/>
+      </svg>
+    </section>
+
+    <section class="dash-stats" id="dashStats" data-reveal aria-label="Your vault at a glance">
+      <div class="dash-stat" data-tone="docs">
+        <span class="dash-stat-icon">{{ ic.icon('doc') }}</span>
+        <span class="dash-stat-body">
+          <span class="dash-stat-value" data-count="{{ total_documents }}">{{ total_documents }}</span>
+          <span class="dash-stat-label">Documents</span>
+        </span>
+      </div>
+      <div class="dash-stat" data-tone="private">
+        <span class="dash-stat-icon">{{ ic.icon('lock') }}</span>
+        <span class="dash-stat-body">
+          <span class="dash-stat-value" data-count="{{ private_documents }}">{{ private_documents }}</span>
+          <span class="dash-stat-label">Private</span>
+        </span>
+      </div>
+      <div class="dash-stat" data-tone="categories">
+        <span class="dash-stat-icon">{{ ic.icon('layers') }}</span>
+        <span class="dash-stat-body">
+          <span class="dash-stat-value" data-count="{{ categories|length }}">{{ categories|length }}</span>
+          <span class="dash-stat-label">Categories</span>
+        </span>
+      </div>
+      {% if language_count is defined %}
+      <div class="dash-stat" data-tone="languages">
+        <span class="dash-stat-icon">{{ ic.icon('globe') }}</span>
+        <span class="dash-stat-body">
+          <span class="dash-stat-value" data-count="{{ language_count }}">{{ language_count }}</span>
+          <span class="dash-stat-label">Languages</span>
+        </span>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card dash-upload" id="uploadCard" data-reveal>
+      <div class="dash-card-head">
+        <div>
+          <h2 class="dash-card-title">Upload a document</h2>
+          <p class="dash-card-sub">Images, PDFs, Office files, web pages or text files — it becomes searchable in chat as soon as it's indexed.</p>
+        </div>
+      </div>
+
+      <div class="dash-stage">
+        {# Every uploadable format comes from config.UPLOAD_FORMATS (group label -> extensions);
+           dashboard.js checks a chosen file against data-extensions before sending it. #}
+        {% set extensions = upload_formats.values()|sum(start=()) %}
+        <div id="dropzone" class="dropzone" data-max-mb="{{ max_upload_mb }}" data-extensions="{{ extensions|join(',') }}"
+             data-legacy='{{ legacy_formats|tojson }}'>
+          <input type="file" id="fileInput" accept=".{{ extensions|join(',.') }}" multiple hidden>
+
+          <div class="dz-inner" id="dzIdle">
+            {{ ic.icon('upload', 'dz-icon') }}
+            <p class="dz-title">Drop documents here or <button type="button" class="link-btn" id="browseBtn">browse</button></p>
+            <p class="dz-multi">One file, or several at once — they upload one after another</p>
+            <p class="dz-ocr">{{ ic.icon('globe') }} OCR language: <b>Auto detect</b> &middot; each line is read in its own script, nothing is translated</p>
+            <p class="dz-hint" title="{% for label, exts in upload_formats.items() %}{{ label }}: {{ exts|map('upper')|join(', ') }}{{ '. ' if not loop.last }}{% endfor %}">{{ upload_formats.keys()|join(' &middot; '|safe) }} — up to {{ max_upload_mb }} MB &middot; Public by default</p>
+          </div>
+
+          <div class="dz-inner" id="dzFile" hidden>
+            <div class="file-chip">
+              <span class="file-chip-ext" id="fileExt">PDF</span>
+              <span class="file-chip-text">
+                <span class="file-chip-name" id="fileName"></span>
+                <span class="file-chip-meta" id="fileMeta"></span>
+              </span>
+              <button type="button" class="pg-ibtn" id="fileRemove" aria-label="Remove the selected file">{{ ic.icon('x') }}</button>
+            </div>
+            <p class="dz-hint">Ready to upload &middot; drop another file to replace it, or several to upload them together</p>
+          </div>
+
+          <div class="dz-over" aria-hidden="true">{{ ic.icon('arrow-down') }}<span>Drop it here</span></div>
+        </div>
+
+        {# Several files at once (bulk upload, static/js/dashboard.js): one row each, sent one after
+           another through the same /upload as a single file, each with its own progress and result. #}
+        <div id="batchBox" class="batch-box" hidden>
+          <div class="batch-head">
+            <span class="batch-title" id="batchTitle"></span>
+            <span class="batch-sub" id="batchSub" role="status" aria-live="polite"></span>
+          </div>
+          <ul class="batch-list" id="batchList"></ul>
+          <div class="batch-actions">
+            <button type="button" class="btn sm" id="batchAdd">{{ ic.icon('plus') }} Add files</button>
+            <button type="button" class="btn sm ghost" id="batchClear">{{ ic.icon('x') }} Clear</button>
+            <button type="button" class="btn sm ghost" id="batchStop" hidden>Stop after this file</button>
+            <button type="button" class="btn sm primary" id="batchMore" hidden>{{ ic.icon('plus') }} Upload more</button>
+          </div>
+        </div>
+        <template id="batchRowTemplate">
+          <li class="batch-row" data-state="ready">
+            <span class="file-chip-ext batch-ext"></span>
+            <span class="batch-text">
+              <span class="batch-name"></span>
+              <span class="batch-status"></span>
+            </span>
+            <span class="batch-bar" aria-hidden="true"><span class="batch-bar-fill"></span></span>
+            <span class="batch-row-actions">
+              <a class="btn sm ghost batch-view" hidden>{{ ic.icon('eye') }} View</a>
+              <button type="button" class="btn sm ghost batch-again" hidden></button>
+              <button type="button" class="pg-ibtn batch-remove" aria-label="Remove">{{ ic.icon('x') }}</button>
+            </span>
+          </li>
+        </template>
+
+        <div id="upProgress" class="up-progress" hidden>
+          <ol class="up-steps">
+            <li class="up-step" data-step="upload"><span class="up-dot">{{ ic.icon('check') }}</span><span class="up-step-label">Uploading</span></li>
+            <li class="up-step" data-step="read"><span class="up-dot">{{ ic.icon('check') }}</span><span class="up-step-label">Reading the document</span></li>
+            <li class="up-step" data-step="index"><span class="up-dot">{{ ic.icon('check') }}</span><span class="up-step-label">Indexing</span></li>
+          </ol>
+          <div class="up-bar" id="upBar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="up-bar-fill" id="upBarFill"></span>
+          </div>
+          <p class="up-note" id="upNote" role="status">Uploading…</p>
+        </div>
+
+        <div id="successBox" class="up-success" role="status" hidden>
+          <span class="up-check">
+            <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15 27 8 8 14-16"/></svg>
+          </span>
+          <h3 class="up-success-title">Document uploaded</h3>
+          <p class="up-success-text" id="successText"></p>
+          <div class="up-success-actions">
+            <a id="successView" class="btn sm" href="{{ url_for('documents') }}">{{ ic.icon('eye') }} View</a>
+            <a id="successChat" class="btn sm" href="{{ url_for('documents') }}">{{ ic.icon('chat') }} Chat about it</a>
+            <button type="button" id="uploadAnother" class="btn sm primary">{{ ic.icon('plus') }} Upload another</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="errorBox" class="errorbox dash-error" role="alert" hidden></div>
+
+      <div class="dash-upload-foot">
+        <label class="field">
+          <span class="field-label">Category</span>
+          <select id="categorySelect" class="select">
+            <option value="">Auto-detect</option>
+            {% for label in categories %}
+            <option value="{{ label }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="spacer"></div>
+        <button id="uploadBtn" class="btn primary" disabled>{{ ic.icon('upload') }} <span id="uploadLabel">Upload Document</span></button>
+      </div>
+    </section>
+
+    <section class="card dash-cats" id="categoriesCard" data-reveal>
+      <div class="dash-card-head">
+        <div>
+          <h2 class="dash-card-title">Your documents by category</h2>
+          <p class="dash-card-sub">Open a category to manage it, or chat with just that category.</p>
+        </div>
+        <a class="dash-viewall" href="{{ url_for('documents') }}">View all {{ ic.icon('chevron-right') }}</a>
+      </div>
+
+      <ul class="dash-cat-grid" id="categoryGrid">
+        {% for label, count in category_counts.items() %}
+        <li class="dash-cat" data-tone="{{ cc.cat_tone(label) }}">
+          <a class="dash-cat-link" href="{{ url_for('documents') }}#{{ label|urlencode }}">
+            <span class="dash-cat-icon">{{ cc.cat_icon(label) }}</span>
+            <span class="dash-cat-name">{{ label }}</span>
+            <span class="dash-cat-count {{ 'is-zero' if not count else '' }}">{{ count }} document{{ '' if count == 1 else 's' }}</span>
+          </a>
+          <div class="dash-cat-actions">
+            <a class="pg-ibtn" href="{{ url_for('chat_page', category=label) }}" title="Chat with {{ label }} documents" aria-label="Chat with {{ label }} documents">{{ ic.icon('chat') }}</a>
+            {% if label not in builtin_categories %}
+            <button type="button" class="pg-ibtn is-danger dash-cat-delete" data-label="{{ label }}" title="Delete category" aria-label="Delete the {{ label }} category">{{ ic.icon('trash') }}</button>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <form id="addCategoryForm" class="dash-add" novalidate>
+        <label class="dash-add-field">
+          {{ ic.icon('folder') }}
+          <input type="text" id="newCategoryInput" placeholder="Add your own category, e.g. Tax Documents" maxlength="40" autocomplete="off" aria-label="New category name">
+        </label>
+        <button type="submit" class="btn primary sm">{{ ic.icon('plus') }} Add category</button>
+      </form>
+      <div id="categoryError" class="errorbox dash-error" role="alert" hidden></div>
+    </section>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

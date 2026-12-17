@@ -1,0 +1,13 @@
+{% import "_icons.html" as ic %}
+{# The bell in the app bar (alerts/): a badge with how many dates need action soon
+   (critical + warning), coloured by the most urgent. It opens the Alerts page. Its own
+   partial so the server can re-render it after an alert is marked as read
+   (alerts/alert_routes._payload). Needs `alert_summary` (alerts/alert_routes). #}
+{% set attention = alert_summary.attention %}
+<a href="{{ url_for('alerts.alerts_page') }}" id="navAlerts" class="icon-btn nav-bell"
+   data-severity="{{ alert_summary.highest if attention else 'none' }}"
+   aria-label="{{ 'Alerts: ' ~ attention ~ (' needs' if attention == 1 else ' need') ~ ' attention' if attention else 'Alerts: nothing needs attention' }}"
+   title="{{ (attention ~ (' alert needs' if attention == 1 else ' alerts need') ~ ' attention') if attention else 'No alerts need attention' }}"{% if active == 'alerts' %} aria-current="page"{% endif %}>
+  {{ ic.icon('bell') }}
+  {% if attention %}<span class="nav-bell-badge" aria-hidden="true">{{ attention if attention < 10 else '9+' }}</span>{% endif %}
+</a>

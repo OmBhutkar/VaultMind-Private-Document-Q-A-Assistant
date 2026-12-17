@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <title>Alerts — Document AI</title>
+</head>
+<body>
+  {% include "_nav.html" %}
+
+  <header class="topbar">
+    <h1>Your <span class="gradient-text">Alerts</span></h1>
+    <p class="sub">Dates in your documents that need action, most urgent first. Mark one as <b>read</b> once it's done and it moves to Completed events.</p>
+  </header>
+
+  {# alerts.js swaps the panel inside #alertsRoot with the server's own markup after each action. #}
+  <main class="wrap al" id="alertsRoot">
+    {% include "_alerts_panel.html" %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

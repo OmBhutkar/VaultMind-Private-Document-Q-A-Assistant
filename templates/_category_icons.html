@@ -1,0 +1,43 @@
+{#
+  Per-category icon and colour key, shared by the dashboard tiles, the My
+  Documents chips / section headers and the document headers.
+
+    cat_icon(label)  an inline <svg> (same stroke style as _icons.html)
+    cat_tone(label)  the data-tone value static/css/pages.css colours by:
+                     the built-in label in lower case, or custom-0..5 for a
+                     user's own category (stable for a given label)
+
+  Labels are user-typed for custom categories, so they are only ever used as
+  text (autoescaped) or compared against the fixed built-in names.
+#}
+{% macro cat_tone(label) -%}
+{%- if label in ["Insurance", "Warranty", "Medical", "Bank", "Property", "Education", "Identity", "Other"] -%}
+{{ label|lower }}
+{%- else -%}
+custom-{{ label|length % 6 }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro cat_icon(label, cls="icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" aria-hidden="true">
+{%- if label == "Insurance" -%}
+<path d="M12 3 5 6v5.5c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>
+{%- elif label == "Warranty" -%}
+<circle cx="12" cy="9" r="6"/><path d="M8.6 13.8 7.5 21l4.5-2.6 4.5 2.6-1.1-7.2"/><path d="m9.7 9 1.6 1.6L14.4 7.5"/>
+{%- elif label == "Medical" -%}
+<path d="M12 20.5s-8-4.7-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.9-8 10.6-8 10.6z"/><path d="M12 10.5v4M10 12.5h4"/>
+{%- elif label == "Bank" -%}
+<path d="m3 9.5 9-5.5 9 5.5"/><path d="M5 9.5V18M9.7 11v7M14.3 11v7M19 9.5V18M3 21h18M3 18h18"/>
+{%- elif label == "Property" -%}
+<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/>
+{%- elif label == "Education" -%}
+<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.3V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.7"/><path d="M22 9v6"/>
+{%- elif label == "Identity" -%}
+<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.6 16.2c.6-1.6 1.8-2.4 3.4-2.4s2.8.8 3.4 2.4M14.5 10h3.5M14.5 13.5H18"/>
+{%- elif label == "Other" -%}
+<rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/>
+{%- else -%}
+<path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.3"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

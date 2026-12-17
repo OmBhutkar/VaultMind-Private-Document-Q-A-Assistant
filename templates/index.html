@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ocr_playground.css') }}">
+  <title>OCR Playground — Document AI</title>
+</head>
+<body class="ocr-page">
+  {% if username %}{% include "_nav.html" %}{% endif %}
+
+  <header class="topbar">
+    <h1>OCR <span class="gradient-text">Playground</span></h1>
+    <p class="sub">Upload a document image, see it, then read the text the app extracts from it — all on this computer.</p>
+  </header>
+
+  {# One column, top to bottom: 1 upload -> 2 the document -> 3 its extracted text
+     (static/js/script.js). #}
+  <main class="wrap ocr-flow">
+
+    <!-- ---------------- 1 · Upload ---------------- -->
+    <section class="card ocr-step" aria-labelledby="stepUpload">
+      <div class="ocr-step-head">
+        <span class="ocr-step-num" aria-hidden="true">1</span>
+        <div>
+          <h2 id="stepUpload">Upload a document</h2>
+          <p class="ocr-step-sub">A photo or scan — printed or handwritten, in any supported language.</p>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone ocr-drop" role="button" tabindex="0" aria-label="Choose an image to upload">
+        <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" hidden>
+        <div class="dz-inner">
+          <svg viewBox="0 0 24 24" class="dz-icon" aria-hidden="true">
+            <path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <p class="dz-title">Drop an image here or <span class="link-btn">browse</span></p>
+          <p class="dz-hint">JPG · PNG · WEBP · BMP · TIFF — up to 16 MB</p>
+        </div>
+      </div>
+
+      <!-- the chosen file, in place of the drop area -->
+      <div id="fileChip" class="ocr-file" hidden>
+        <img id="fileThumb" class="ocr-file-thumb" alt="">
+        <div class="ocr-file-text">
+          <b id="fileName"></b>
+          <small id="fileSize"></small>
+        </div>
+        <button type="button" id="changeBtn" class="btn sm ghost">Change</button>
+        <button type="button" id="resetBtn" class="btn sm ghost">Remove</button>
+      </div>
+
+      <div class="ocr-options">
+        <label class="field" id="engineField" hidden>
+          <span class="field-label">Engine</span>
+          <select id="engineSelect" class="select">
+            <option value="paddleocr">PaddleOCR</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Language</span>
+          <select id="langSelect" class="select">
+            <option value="auto">Auto-detect</option>
+          </select>
+        </label>
+        <label class="check" title="Straighten and clean up the image before reading it">
+          <input type="checkbox" id="optPreprocess" checked>
+          <span>Clean up image</span>
+        </label>
+        <label class="check" title="Draw a box around each piece of text found">
+          <input type="checkbox" id="optVisualize" checked>
+          <span>Show detected text boxes</span>
+        </label>
+        <div class="spacer"></div>
+        <button id="extractBtn" class="btn primary ocr-extract" disabled>Extract text</button>
+      </div>
+
+      <div id="status" class="status ocr-status" hidden role="status">
+        <span class="spinner"></span>
+        <span id="statusText">Reading the text…</span>
+      </div>
+      <div id="errorBox" class="errorbox" hidden role="alert"></div>
+    </section>
+
+    <!-- ---------------- 2 · The document ---------------- -->
+    <section id="docStep" class="card ocr-step" aria-labelledby="stepDocument" hidden>
+      <div class="ocr-step-head">
+        <span class="ocr-step-num" aria-hidden="true">2</span>
+        <div>
+          <h2 id="stepDocument">Your document</h2>
+          <p class="ocr-step-sub" id="docHint">Check it's the right one, then press <b>Extract text</b>.</p>
+        </div>
+        <div class="ocr-head-tools">
+          <div class="toggle" id="overlayToggle" hidden role="tablist" aria-label="Show">
+            <button type="button" class="tab active" data-view="original" role="tab">Original</button>
+            <button type="button" class="tab" data-view="overlay" role="tab">Text boxes</button>
+          </div>
+          <a id="openFull" class="btn sm ghost" target="_blank" rel="noopener">Open full size</a>
+        </div>
+      </div>
+      <div class="ocr-viewer">
+        <img id="preview" alt="The uploaded document">
+        <img id="overlay" alt="The document with the detected text boxed" hidden>
+      </div>
+    </section>
+
+    <!-- ---------------- 3 · Extracted text ---------------- -->
+    <section id="results" class="card ocr-step" aria-labelledby="stepText" hidden>
+      <div class="ocr-step-head">
+        <span class="ocr-step-num" aria-hidden="true">3</span>
+        <div>
+          <h2 id="stepText">Extracted text</h2>
+          <p class="ocr-step-sub">Everything the app read from the document.</p>
+        </div>
+        <div class="ocr-head-tools">
+          <button id="copyBtn" class="btn sm">Copy text</button>
+          <button id="downloadBtn" class="btn sm">Download .txt</button>
+          <button id="jsonBtn" class="btn sm ghost">Download .json</button>
+        </div>
+      </div>
+
+      <div id="metrics" class="ocr-stats" aria-label="About the result"></div>
+
+      <div class="ocr-tabs" role="tablist" aria-label="View">
+        <button type="button" class="ocr-tab" role="tab" aria-selected="true" data-pane="textPane">Text</button>
+        <button type="button" class="ocr-tab" role="tab" aria-selected="false" data-pane="linesPane" id="linesTab">
+          Line by line <span id="lineCount" class="ocr-count"></span>
+        </button>
+        <div class="spacer"></div>
+        <label class="check ocr-wrap-toggle">
+          <input type="checkbox" id="optWrap" checked>
+          <span>Wrap long lines</span>
+        </label>
+      </div>
+
+      <div id="textPane" class="ocr-pane">
+        <textarea id="result" class="ocr-text" spellcheck="false" dir="auto"
+                  placeholder="The extracted text will appear here…" aria-label="Extracted text"></textarea>
+      </div>
+      <div id="linesPane" class="ocr-pane" hidden>
+        <div class="ocr-lines-wrap">
+          <table class="ocr-lines">
+            <thead><tr><th scope="col">#</th><th scope="col">Text</th><th scope="col">Confidence</th></tr></thead>
+            <tbody id="lineList"></tbody>
+          </table>
+        </div>
+        <p class="ocr-legend"><span class="dot good"></span> 80% or more <span class="dot warn"></span> worth checking</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

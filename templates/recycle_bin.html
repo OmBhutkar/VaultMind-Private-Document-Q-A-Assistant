@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/source_preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/recycle_bin.css') }}">
+  <title>Recycle bin — Document AI</title>
+</head>
+<body>
+  {% import "_icons.html" as ic %}
+  {% import "_category_icons.html" as cc %}
+  {% include "_nav.html" %}
+
+  <header class="topbar">
+    <h1>Recycle <span class="gradient-text">bin</span></h1>
+    <p class="sub">Deleted documents stay here for {{ retention_days }} days, then they are erased for good. Restore one to put it back in My Documents.</p>
+  </header>
+
+  <main class="wrap rb" id="recycleBin">
+    <section class="card rb-bar" data-reveal {{ 'hidden' if not items else '' }}>
+      <p class="rb-summary"><b id="rbCount">{{ items|length }}</b> <span id="rbCountWord">document{{ '' if items|length == 1 else 's' }}</span> in the Recycle bin</p>
+      <button type="button" class="btn danger" id="rbEmpty"
+              data-locked="{{ 'true' if items|selectattr('locked')|list else 'false' }}">
+        {{ ic.icon('trash') }}<span>Empty recycle bin</span>
+      </button>
+    </section>
+
+    <ul class="rb-list" id="rbList" {{ 'hidden' if not items else '' }}>
+      {% for item in items %}
+      <li class="card rb-item{{ ' is-locked' if item.locked else '' }}" data-reveal
+          data-id="{{ item.document_id }}" data-name="{{ item.filename }}" data-locked="{{ 'true' if item.locked else 'false' }}">
+        <span class="rb-icon">{{ ic.icon('lock' if item.locked else 'doc') }}</span>
+        <div class="rb-main">
+          <h2 class="rb-name" title="{{ item.filename }}">{{ item.filename }}</h2>
+          <div class="rb-chips">
+            {% if item.category %}<span class="badge dv-cat" data-tone="{{ cc.cat_tone(item.category) }}">{{ cc.cat_icon(item.category) }} {{ item.category }}</span>{% endif %}
+            {% if item.locked %}<span class="badge is-private">{{ ic.icon('lock') }} Private</span>{% endif %}
+          </div>
+          <p class="rb-meta">Deleted {{ item.deleted_on }}{% if item.page_count %} &middot; {{ item.page_count }} page{{ '' if item.page_count == 1 else 's' }}{% endif %}</p>
+        </div>
+        <div class="rb-left{{ ' is-soon' if item.soon else '' }}" title="Erased for good on {{ item.expires_on }}">
+          <b>{{ item.days_label }}</b>
+          <small>Erased on {{ item.expires_on }}</small>
+        </div>
+        <div class="rb-actions">
+          <button type="button" class="btn sm rb-view">{{ ic.icon('lock' if item.locked else 'eye') }}<span>{{ 'Open' if item.locked else 'View' }}</span></button>
+          <button type="button" class="btn sm primary rb-restore">{{ ic.icon('refresh') }}<span>Restore</span></button>
+          <button type="button" class="btn sm ghost danger rb-erase" aria-label="Delete {{ item.filename }} forever" title="Delete forever">{{ ic.icon('trash') }}</button>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <section class="card rb-empty" id="rbEmptyState" data-reveal {{ '' if not items else 'hidden' }}>
+      <span class="rb-empty-icon">{{ ic.icon('trash') }}</span>
+      <h2>The Recycle bin is empty</h2>
+      <p>Documents you delete from My Documents wait here for {{ retention_days }} days, so a mistake can be undone.</p>
+      <a class="btn" href="{{ url_for('documents') }}">{{ ic.icon('folder') }} Go to My Documents</a>
+    </section>
+  </main>
+
+  {# The popup: a document's text (asks for the password first when it is locked),
+     or the password to delete locked documents forever. Styled like the chat's
+     source popup (css/source_preview.css). #}
+  <dialog class="srcp rb-dialog" id="rbDialog" aria-labelledby="rbDialogTitle">
+    <div class="srcp-card">
+      <header class="srcp-head">
+        <span class="srcp-icon" id="rbDialogIcon">{{ ic.icon('doc') }}</span>
+        <div class="srcp-titles">
+          <h2 class="srcp-title" id="rbDialogTitle" dir="auto"></h2>
+          <p class="srcp-meta" id="rbDialogMeta"></p>
+        </div>
+        <button type="button" class="srcp-close" id="rbDialogClose" aria-label="Close">{{ ic.icon('x') }}<span>Close</span></button>
+      </header>
+      <div class="srcp-body" id="rbDialogBody" tabindex="0">
+        <form class="rb-pin" id="rbPin" hidden>
+          <span class="rb-pin-icon">{{ ic.icon('key') }}</span>
+          <p class="rb-pin-hint" id="rbPinHint"></p>
+          <div class="rb-pin-row">
+            <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="pin-input" id="rbPinInput"
+                   placeholder="4-digit PIN" autocomplete="off" aria-label="4-digit document password">
+            <button type="submit" class="btn primary" id="rbPinSubmit">Open</button>
+          </div>
+          <p class="rb-pin-error" id="rbPinError" role="alert" hidden></p>
+        </form>
+        <div class="srcp-status" id="rbDialogStatus" role="status"></div>
+        <div id="rbPages"></div>
+      </div>
+      <footer class="srcp-foot" id="rbDialogFoot">
+        <span class="srcp-legend" id="rbDialogLegend"></span>
+        <button type="button" class="btn sm primary" id="rbDialogRestore">{{ ic.icon('refresh') }}<span>Restore</span></button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/recycle_bin.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

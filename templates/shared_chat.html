@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/source_preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_input.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/add_info.css', v=info_version) }}">
+  <title>Chat — {{ doc.filename }} — Document AI</title>
+</head>
+<body{% if not locked %} class="chat-page"{% endif %}>
+  {% import "_icons.html" as ic %}
+  {% include "_nav.html" %}
+
+  {% if locked %}
+  <main class="wrap chatwrap">
+    <a class="back-link" href="{{ url_for('shared_document_view', document_id=doc.document_id) }}">
+      {{ ic.icon('back') }} Back to the document
+    </a>
+    {% set lock_message = "Enter its 4-digit document password to chat with it." %}
+    {% include "_lock_form.html" %}
+  </main>
+  {% else %}
+  <main class="chat-shell solo">
+    <a class="back-link" href="{{ url_for('shared_document_view', document_id=doc.document_id) }}">
+      {{ ic.icon('back') }} Back to the document
+    </a>
+    <section class="card chat-card" id="chatCard" data-mode="document"
+             data-endpoint="{{ url_for('api_shared_chat', document_id=doc.document_id) }}"
+             data-history-url="{{ url_for('chat_history.document_history', document_id=doc.document_id) }}"
+             data-clear-url="{{ url_for('chat_history.document_clear', document_id=doc.document_id) }}">
+      <header class="chat-head">
+        <div class="chat-head-icon">{{ ic.icon('doc') }}</div>
+        <div class="chat-head-title">
+          <h1 title="{{ doc.filename }}">{{ doc.filename }}</h1>
+          <p>Answers come only from this one document.</p>
+        </div>
+        <span class="badge chat-head-badge">{{ doc.category }}</span>
+        <div class="chat-head-clear chat-head-actions">
+          {% if can_add_info %}
+          <button type="button" class="btn sm ghost" id="addInfoBtn" data-document="{{ doc.document_id }}"
+                  data-document-name="{{ doc.filename }}" data-accept="{{ info_accept }}" data-max-mb="{{ info_max_mb }}"
+                  title="Teach me something about this document: type it, say it, or add a file">
+            {{ ic.icon('plus') }}<span>Add info</span>
+          </button>
+          {% endif %}
+          <a class="btn sm ghost" id="exportPdfBtn"
+             href="{{ url_for('pdf_export.export_document_pdf', document_id=doc.document_id) }}" download
+             aria-label="Download this chat as PDF" title="Download this chat as a PDF">
+            {{ ic.icon('download') }}<span>Download PDF</span>
+          </a>
+          <button type="button" class="btn sm ghost" id="clearBtn" aria-label="Clear chat" disabled>
+            {{ ic.icon('trash') }}<span>Clear chat</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="chat-stream">
+        <div id="chatlog" class="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="chat-empty-icon" style="--i:0">{{ ic.icon('chat') }}</div>
+            <h2 style="--i:1">Ask about “{{ doc.filename }}”</h2>
+            <p style="--i:2">Every answer is taken from this document only. If it isn't in the document, I'll say so.</p>
+            <div class="suggestions" style="--i:3">
+              <button class="suggestion" type="button">Summarize this document</button>
+              <button class="suggestion" type="button">What is this document about?</button>
+              <button class="suggestion" type="button">List the key points</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="to-latest" id="toLatest" aria-label="Scroll to the latest message">
+          {{ ic.icon('arrow-down') }}<span>Latest</span>
+        </button>
+      </div>
+
+      <div id="errorBox" class="errorbox" role="alert" hidden></div>
+      <div class="composer">
+        <div class="composer-box{{ ' has-mic' if voice_enabled else '' }}">
+          {% if voice_enabled %}
+          <button type="button" class="mic-btn" id="micBtn" data-max-seconds="{{ voice_max_seconds|default(60) }}"
+                  data-local="{{ '1' if voice_local else '0' }}"
+                  aria-pressed="false" aria-label="Speak your question" title="Speak your question — turned into text on this computer">
+            {{ ic.icon('mic', 'icon mic-glyph') }}<svg class="icon mic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>
+          </button>
+          {% endif %}
+          <textarea id="questionInput" rows="1" placeholder="Ask something about this document…"
+                    aria-label="Your question" aria-describedby="composerHint"
+                    autocomplete="off" enterkeyhint="send" dir="auto"></textarea>
+          <button type="button" id="sendBtn" class="send-btn" aria-label="Send">
+            {{ ic.icon('send') }}<span class="send-label">Send</span>
+          </button>
+        </div>
+        <p class="composer-hint" id="composerHint">Enter to send · Shift+Enter for a new line · ↑ for your last question{% if voice_enabled %} · 🎤 to speak{% endif %}</p>
+      </div>
+    </section>
+  </main>
+  {% endif %}
+
+  {% if locked %}
+  <script src="{{ url_for('static', filename='js/unlock.js') }}"></script>
+  {% else %}
+  <script src="{{ url_for('static', filename='js/source_preview.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  {% if voice_enabled %}<script src="{{ url_for('static', filename='js/voice_input.js') }}"></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/add_info.js', v=info_version) }}"></script>
+  {% endif %}
+  {% include "_scripts.html" %}
+</body>
+</html>

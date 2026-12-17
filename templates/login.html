@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <title>Log in — Document AI</title>
+</head>
+<body>
+  {% import "_icons.html" as ic %}
+  <div class="au-backdrop" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main class="au">
+    <div class="au-box">
+      <div class="au-brand" data-reveal>
+        <span class="brand-mark">{{ ic.icon('doc') }}</span>
+        <h1>Document <span class="gradient-text">AI</span></h1>
+        <p>Your private document vault &amp; assistant</p>
+      </div>
+
+      <section class="card au-card" data-reveal>
+        <h2 class="au-title">Welcome back</h2>
+        <p class="au-sub">Log in to open your vault.</p>
+
+        <div id="errorBox" class="au-error" role="alert" hidden>
+          {{ ic.icon('alert') }}<span id="errorText"></span>
+        </div>
+
+        <form id="loginForm" class="au-form">
+          <div class="au-field">
+            <label for="username">Username</label>
+            <div class="au-input">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <input type="text" name="username" id="username" autocomplete="username" placeholder="Your username"
+                     autocapitalize="none" spellcheck="false" required autofocus>
+            </div>
+          </div>
+          <div class="au-field">
+            <label for="password">Password</label>
+            <div class="au-input">
+              {{ ic.icon('lock') }}
+              <input type="password" name="password" id="password" autocomplete="current-password" placeholder="Your password" required>
+              <button type="button" class="au-peek" data-peek="password" aria-label="Show password" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="au-peek-slash" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn primary wide au-submit"><span class="au-submit-label">Log in</span></button>
+        </form>
+
+        <p class="au-switch">Don't have an account? <a href="{{ url_for('register') }}">Create one</a></p>
+      </section>
+
+      <p class="au-foot" data-reveal>{{ ic.icon('lock') }} Runs on this device &middot; your documents never leave it</p>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  {% include "_scripts.html" %}
+</body>
+</html>

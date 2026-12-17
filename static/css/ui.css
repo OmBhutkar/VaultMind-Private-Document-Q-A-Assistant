@@ -1,0 +1,286 @@
+/* Shared UI components, loaded on every page after style.css (templates/_head.html):
+   toasts and the confirm dialog (static/js/ui.js builds their markup), the skeleton
+   shimmer, entrance motion and the reduced-motion overrides. Colours and motion
+   come from the tokens in style.css, so everything follows the light/dark theme. */
+
+/* ---------------- Toasts ---------------- */
+
+.ui-toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.ui-toast {
+  --toast-c: var(--accent);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 10px 14px 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--toast-c) 26%, var(--border));
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  pointer-events: auto;
+  animation: ui-toast-in var(--dur-3) var(--ease) both;
+}
+.ui-toast--success { --toast-c: var(--good); }
+.ui-toast--error   { --toast-c: var(--danger); }
+.ui-toast.is-leaving { animation: ui-toast-out .18s ease-in both; pointer-events: none; }
+
+.ui-toast__icon {
+  display: grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 10px;
+  color: var(--toast-c);
+  background: color-mix(in srgb, var(--toast-c) 14%, transparent);
+}
+.ui-toast__icon .icon { width: 18px; height: 18px; }
+
+.ui-toast__body { min-width: 0; padding-top: 4px; }
+.ui-toast__title { font-size: .92rem; font-weight: 650; line-height: 1.3; }
+.ui-toast__text {
+  font-size: .88rem;
+  line-height: 1.45;
+  color: var(--muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ui-toast__title + .ui-toast__text { margin-top: 2px; }
+.ui-toast__text:first-child { color: var(--text); font-weight: 550; }
+
+.ui-toast__close {
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+.ui-toast__close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.ui-toast__close .icon { width: 15px; height: 15px; }
+
+/* Time left; hovering or focusing the toast pauses it (ui.js toggles .is-paused
+   and runs the matching timer — the bar is only the picture of that timer). */
+.ui-toast__bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: var(--toast-c);
+  opacity: .5;
+  transform-origin: left center;
+  animation: ui-toast-drain linear both;
+}
+.ui-toast.is-paused .ui-toast__bar { animation-play-state: paused; }
+
+@keyframes ui-toast-in    { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ui-toast-out   { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes ui-toast-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (max-width: 560px) {
+  .ui-toasts {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    align-items: center;
+    width: min(420px, calc(100vw - 24px));
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------------- Confirm dialog ---------------- */
+
+.ui-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 10, 24, .5);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+.ui-modal.is-open { opacity: 1; }
+
+.ui-dialog {
+  width: min(440px, 100%);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  outline: none;
+  opacity: 0;
+  transform: translateY(14px) scale(.96);
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-3) var(--ease);
+}
+.ui-modal.is-open .ui-dialog { opacity: 1; transform: none; }
+
+.ui-dialog__icon {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.ui-dialog--danger .ui-dialog__icon {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.ui-dialog__icon .icon { width: 22px; height: 22px; }
+
+.ui-dialog__title { margin: 2px 0 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; }
+.ui-dialog__message {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* A dialog that asks for something (static/js/user_menu.js: the login password). */
+.ui-dialog__field { grid-column: 2; display: grid; gap: 6px; margin-top: 14px; }
+.ui-dialog__label { font-size: .86rem; font-weight: 600; }
+.ui-dialog__input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.ui-dialog__input:focus { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--accent); }
+.ui-dialog__error { margin: 0; color: var(--danger); font-size: .84rem; font-weight: 600; }
+.ui-dialog__error:empty { display: none; }
+@media (max-width: 480px) { .ui-dialog__field { grid-column: 1 / -1; } }
+
+.ui-dialog__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* The confirm button of a destructive dialog is solid red, not the accent gradient. */
+.ui-dialog .btn.is-danger {
+  background: var(--danger);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset,
+              0 6px 16px -4px color-mix(in srgb, var(--danger) 60%, transparent);
+}
+.ui-dialog .btn.is-danger:hover:not(:disabled) {
+  background: var(--danger);
+  filter: brightness(1.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset,
+              0 10px 22px -6px color-mix(in srgb, var(--danger) 70%, transparent);
+}
+.ui-dialog .btn.is-danger:focus-visible { outline-color: color-mix(in srgb, var(--danger) 70%, transparent); }
+
+@media (max-width: 520px) {
+  .ui-dialog { padding: 20px; }
+  .ui-dialog__actions { flex-direction: column-reverse; }
+  .ui-dialog__actions .btn { width: 100%; min-height: 46px; }
+}
+
+/* ---------------- Skeleton ---------------- */
+
+/* A grey block with a light band sweeping across: size it with width/height
+   (or let text inside decide — it is hidden, only its box is kept). */
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  min-height: 1em;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: transparent;
+  user-select: none;
+  pointer-events: none;
+}
+.skeleton > * { visibility: hidden; }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, var(--shimmer) 50%, transparent 85%);
+  transform: translateX(-100%);
+  animation: ui-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes ui-shimmer { to { transform: translateX(100%); } }
+
+/* ---------------- Entrance motion ---------------- */
+
+/* One fade + rise on first paint. theme.js flags html.js before the body is
+   parsed; ui.js then adds body.ui-enter, numbers the [data-reveal] blocks
+   (--i, in document order: 40ms apart) and later body.ui-done, so a block that
+   is hidden and shown again does not replay it. Until ui.js arrives the blocks
+   wait at opacity 0; if it never does, they appear after 3s. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js body:not(.ui-enter) [data-reveal] {
+    opacity: 0;
+    animation: ui-fade 0s linear 3s forwards;
+  }
+  body.ui-enter:not(.ui-done) [data-reveal] {
+    animation: ui-rise var(--dur-3) var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+
+/* For things added later (a chat message, a result): add the class; --ui-delay optional. */
+.ui-rise-in { animation: ui-rise var(--dur-3) var(--ease) backwards; animation-delay: var(--ui-delay, 0ms); }
+.ui-fade-in { animation: ui-fade var(--dur-3) var(--ease) backwards; animation-delay: var(--ui-delay, 0ms); }
+.ui-pop-in  { animation: ui-pop var(--dur-2) var(--ease) backwards; animation-delay: var(--ui-delay, 0ms); }
+
+/* ---------------- Theme switch ---------------- */
+
+/* While the toggle flips the theme, colours cross-fade instead of snapping. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color var(--dur-3) var(--ease), border-color var(--dur-3) var(--ease),
+              color var(--dur-3) var(--ease), fill var(--dur-3) var(--ease),
+              stroke var(--dur-3) var(--ease), box-shadow var(--dur-3) var(--ease);
+}
+
+/* ---------------- Reduced motion ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-toast__bar { display: none; }
+}

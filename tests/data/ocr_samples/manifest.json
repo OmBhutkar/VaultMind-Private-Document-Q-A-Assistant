@@ -1,0 +1,42 @@
+{
+  "_comment": "Ground truth for the multilingual OCR samples. Each sample is a PNG rendered from these lines (see generate_samples.js). 'scripts' are the scripts the text is written in; 'languages' the expected language codes; 'engine' says which recogniser family can read it ('paddle' = a PP-OCR recognition model exists, 'none' = no PP-OCR model exists for the script, so it must be flagged, not guessed).",
+  "samples": [
+    {"id": "en", "label": "English", "languages": ["en"], "scripts": ["latin"], "engine": "paddle", "lines": ["Government of India", "Name: Ramesh Kumar", "Date of Birth: 15-03-1990", "Policy Number: MSI/2026/48213"]},
+    {"id": "hi", "label": "Hindi", "languages": ["hi"], "scripts": ["devanagari"], "engine": "paddle", "lines": ["भारत सरकार", "नाम: रमेश कुमार", "जन्म तिथि: 15-03-1990", "पॉलिसी संख्या: 48213"]},
+    {"id": "mr", "label": "Marathi", "languages": ["mr"], "scripts": ["devanagari"], "engine": "paddle", "lines": ["महाराष्ट्र शासन", "नाव: रमेश कुमार पाटील", "जन्म दिनांक: 15-03-1990", "पत्ता: पुणे, महाराष्ट्र"]},
+    {"id": "ne", "label": "Nepali", "languages": ["ne"], "scripts": ["devanagari"], "engine": "paddle", "lines": ["नेपाल सरकार", "नाम: राम बहादुर", "जन्म मिति: 15-03-1990", "ठेगाना: काठमाडौं"]},
+    {"id": "ta", "label": "Tamil", "languages": ["ta"], "scripts": ["tamil"], "engine": "paddle", "lines": ["தமிழ்நாடு அரசு", "பெயர்: ரமேஷ் குமார்", "பிறந்த தேதி: 15-03-1990", "முகவரி: சென்னை, தமிழ்நாடு"]},
+    {"id": "te", "label": "Telugu", "languages": ["te"], "scripts": ["telugu"], "engine": "paddle", "lines": ["తెలంగాణ ప్రభుత్వం", "పేరు: రమేష్ కుమార్", "పుట్టిన తేదీ: 15-03-1990", "చిరునామా: హైదరాబాద్"]},
+    {"id": "ka", "label": "Kannada", "languages": ["kn"], "scripts": ["kannada"], "engine": "paddle", "lines": ["ಕರ್ನಾಟಕ ಸರ್ಕಾರ", "ಹೆಸರು: ರಮೇಶ್ ಕುಮಾರ್", "ಹುಟ್ಟಿದ ದಿನಾಂಕ: 15-03-1990", "ವಿಳಾಸ: ಬೆಂಗಳೂರು"]},
+    {"id": "ml", "label": "Malayalam", "languages": ["ml"], "scripts": ["malayalam"], "engine": "none", "lines": ["കേരള സർക്കാർ", "പേര്: രമേഷ് കുമാർ", "ജനന തീയതി: 15-03-1990", "വിലാസം: തിരുവനന്തപുരം"]},
+    {"id": "bn", "label": "Bengali", "languages": ["bn"], "scripts": ["bengali"], "engine": "none", "lines": ["পশ্চিমবঙ্গ সরকার", "নাম: রমেশ কুমার", "জন্ম তারিখ: 15-03-1990", "ঠিকানা: কলকাতা"]},
+    {"id": "gu", "label": "Gujarati", "languages": ["gu"], "scripts": ["gujarati"], "engine": "none", "lines": ["ગુજરાત સરકાર", "નામ: રમેશ કુમાર", "જન્મ તારીખ: 15-03-1990", "સરનામું: અમદાવાદ"]},
+    {"id": "pa", "label": "Punjabi", "languages": ["pa"], "scripts": ["gurmukhi"], "engine": "none", "lines": ["ਪੰਜਾਬ ਸਰਕਾਰ", "ਨਾਮ: ਰਮੇਸ਼ ਕੁਮਾਰ", "ਜਨਮ ਮਿਤੀ: 15-03-1990", "ਪਤਾ: ਲੁਧਿਆਣਾ"]},
+    {"id": "ur", "label": "Urdu", "languages": ["ur"], "scripts": ["arabic"], "rtl": true, "engine": "paddle", "lines": ["حکومت پاکستان", "نام: رمیش کمار", "تاریخ پیدائش: 15-03-1990", "پتہ: لاہور"]},
+    {"id": "ar", "label": "Arabic", "languages": ["ar"], "scripts": ["arabic"], "rtl": true, "engine": "paddle", "lines": ["حكومة المملكة العربية السعودية", "الاسم: محمد أحمد", "تاريخ الميلاد: 15-03-1990", "العنوان: الرياض"]},
+    {"id": "fa", "label": "Persian", "languages": ["fa"], "scripts": ["arabic"], "rtl": true, "engine": "paddle", "lines": ["جمهوری اسلامی ایران", "نام: محمد رضایی", "تاریخ تولد: 15-03-1990", "نشانی: تهران"]},
+    {"id": "ru", "label": "Russian", "languages": ["ru"], "scripts": ["cyrillic"], "engine": "paddle", "lines": ["Правительство Российской Федерации", "Имя: Иван Петров", "Дата рождения: 15-03-1990", "Адрес: Москва"]},
+    {"id": "uk", "label": "Ukrainian", "languages": ["uk"], "scripts": ["cyrillic"], "engine": "paddle", "lines": ["Уряд України", "Ім'я: Іван Петренко", "Дата народження: 15-03-1990", "Адреса: Київ, Україна"]},
+    {"id": "el", "label": "Greek", "languages": ["el"], "scripts": ["greek"], "engine": "paddle", "lines": ["Ελληνική Δημοκρατία", "Όνομα: Γιώργος Παπαδόπουλος", "Ημερομηνία γέννησης: 15-03-1990", "Διεύθυνση: Αθήνα"]},
+    {"id": "th", "label": "Thai", "languages": ["th"], "scripts": ["thai"], "engine": "paddle", "lines": ["รัฐบาลแห่งราชอาณาจักรไทย", "ชื่อ: สมชาย ใจดี", "วันเกิด: 15-03-1990", "ที่อยู่: กรุงเทพมหานคร"]},
+    {"id": "ja", "label": "Japanese", "languages": ["ja"], "scripts": ["han", "kana"], "engine": "paddle", "lines": ["日本国政府のお知らせ", "氏名: 山田太郎", "生年月日: 1990年3月15日", "住所: 東京都千代田区"]},
+    {"id": "ko", "label": "Korean", "languages": ["ko"], "scripts": ["hangul"], "engine": "paddle", "lines": ["대한민국 정부", "이름: 김민수", "생년월일: 1990-03-15", "주소: 서울특별시"]},
+    {"id": "zh", "label": "Chinese", "languages": ["zh"], "scripts": ["han"], "engine": "paddle", "lines": ["中华人民共和国政府", "姓名: 王小明", "出生日期: 1990-03-15", "地址: 北京市海淀区"]},
+    {"id": "fr", "label": "French", "languages": ["fr"], "scripts": ["latin"], "engine": "paddle", "lines": ["Gouvernement de la République française", "Nom: Jean Dupont", "Date de naissance: 15-03-1990", "Adresse: 12 rue de la Paix, Paris"]},
+    {"id": "de", "label": "German", "languages": ["de"], "scripts": ["latin"], "engine": "paddle", "lines": ["Bundesrepublik Deutschland", "Name: Hans Müller", "Geburtsdatum: 15-03-1990", "Adresse: Hauptstraße 5, Berlin"]},
+    {"id": "es", "label": "Spanish", "languages": ["es"], "scripts": ["latin"], "engine": "paddle", "lines": ["Gobierno de España", "Nombre: José García", "Fecha de nacimiento: 15-03-1990", "Dirección: Calle Mayor 7, Madrid"]},
+    {"id": "pt", "label": "Portuguese", "languages": ["pt"], "scripts": ["latin"], "engine": "paddle", "lines": ["Governo de Portugal", "Nome: João Silva", "Data de nascimento: 15-03-1990", "Morada: Rua Augusta 10, Lisboa"]},
+    {"id": "it", "label": "Italian", "languages": ["it"], "scripts": ["latin"], "engine": "paddle", "lines": ["Governo Italiano", "Nome: Giuseppe Rossi", "Data di nascita: 15-03-1990", "Indirizzo: Via Roma 3, Milano"]},
+    {"id": "sa", "label": "Sanskrit", "languages": ["sa"], "scripts": ["devanagari"], "engine": "paddle", "lines": ["भारतस्य सर्वकारः", "नाम: रामः", "जन्मतिथिः: 15-03-1990"]},
+
+    {"id": "mixed_en_ta", "label": "English + Tamil", "languages": ["en", "ta"], "scripts": ["latin", "tamil"], "engine": "paddle", "lines": ["Government of Tamil Nadu", "தமிழ்நாடு அரசு", "Name: Ramesh Kumar", "பெயர்: ரமேஷ் குமார்", "Date: 15-03-2026", "முகவரி: சென்னை, தமிழ்நாடு"]},
+    {"id": "mixed_en_hi", "label": "English + Hindi", "languages": ["en", "hi"], "scripts": ["latin", "devanagari"], "engine": "paddle", "lines": ["Government of India", "भारत सरकार", "Name: Ramesh Kumar", "नाम: रमेश कुमार", "Date: 15-03-2026", "पता: नई दिल्ली"]},
+    {"id": "mixed_hi_mr", "label": "Hindi + Marathi", "languages": ["hi", "mr"], "scripts": ["devanagari"], "engine": "paddle", "lines": ["भारत सरकार", "नाम: रमेश कुमार", "महाराष्ट्र शासन", "नाव: रमेश पाटील", "पत्ता: पुणे"]},
+    {"id": "mixed_ta_te", "label": "Tamil + Telugu", "languages": ["ta", "te"], "scripts": ["tamil", "telugu"], "engine": "paddle", "lines": ["தமிழ்நாடு அரசு", "பெயர்: ரமேஷ் குமார்", "తెలంగాణ ప్రభుత్వం", "పేరు: రమేష్ కుమార్", "முகவரி: சென்னை", "చిరునామా: హైదరాబాద్"]},
+    {"id": "mixed_en_ar", "label": "English + Arabic", "languages": ["en", "ar"], "scripts": ["latin", "arabic"], "rtl_lines": [1, 3], "engine": "paddle", "lines": ["Kingdom of Saudi Arabia", "حكومة المملكة العربية السعودية", "Name: Mohammed Ahmed", "الاسم: محمد أحمد", "Date: 15-03-2026"]},
+
+    {"id": "numbers_en", "label": "Dates and numbers", "languages": ["en"], "scripts": ["latin"], "engine": "paddle", "lines": ["Invoice No: INV-2026-0042", "Date: 15/03/2026", "Due Date: 14-04-2026", "Amount: Rs. 12,450.75", "Phone: +91 98765 43210"]},
+    {"id": "numbers_ta", "label": "Tamil dates and numbers", "languages": ["ta"], "scripts": ["tamil"], "engine": "paddle", "lines": ["விலைப்பட்டியல் எண்: INV-2026-0042", "தேதி: 15-03-2026", "கடைசி தேதி: 14-04-2026", "தொகை: ₹12,450.75"]},
+    {"id": "table_en_ta", "label": "English + Tamil table", "languages": ["en", "ta"], "scripts": ["latin", "tamil"], "engine": "paddle", "table": [["Item", "Qty", "Amount"], ["Rice", "2", "120.50"], ["அரிசி", "2", "120.50"], ["சர்க்கரை", "1", "45.00"]], "lines": ["Item  Qty  Amount", "Rice  2  120.50", "அரிசி  2  120.50", "சர்க்கரை  1  45.00"]}
+  ]
+}
